@@ -2,7 +2,7 @@
 
 Pereplet is an offline visual editor for branching text RPGs. Build mechanics with parameters, items, actions and conditions, arrange scenes on a graph and export a game that runs on SugarCube 2.37.3. The editor includes English and Russian interfaces.
 
-[Русское руководство](Start.md) · [Внутреннее устройство и тесты](src/README.md)
+[Русское руководство](pereplet/Start.md) · [Внутреннее устройство и тесты](pereplet/src/README.md)
 
 ## Get Pereplet
 
