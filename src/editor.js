@@ -33,7 +33,7 @@ const singular = {
     return tr('Действие');
   },
 };
-const BACKUP = 'pereplet.project.v6';
+const BACKUP = 'pereplet.project.v7';
 let P,
   area = 'scenes',
   selected = {},
@@ -109,7 +109,7 @@ function edit(fn, refresh = true, field = null) {
   }
 }
 function loadProject(obj, ask = true, stored = null, autoSave = true) {
-  const old = obj.version < 6;
+  const old = obj.version < 7;
   const { p, cache } = unpack(obj, stored);
   if (
     ask &&
@@ -138,7 +138,7 @@ function loadProject(obj, ask = true, stored = null, autoSave = true) {
   lastField = null;
   render(true);
   if (autoSave) backup();
-  if (old) toast(tr('Проект обновлён до версии 1.5. Сохраните новую копию.'));
+  if (old) toast(tr('Проект обновлён до версии 1.6. Сохраните новую копию.'));
 }
 function go(k, id) {
   area = k;
@@ -280,6 +280,7 @@ function fileMenu(el) {
     [tr('Сохранить проект ZIP'), 'save', () => run('project')],
     [tr('Открыть пример'), 'book', () => loadProject(exampleProject())],
     [tr('Настройки проекта'), 'settings', () => go('settings')],
+    [tr('Пример · Тренировочный двор'), 'book', () => loadProject(trainingProject())],
   ]);
 }
 function modal(title, body, wide = false) {

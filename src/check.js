@@ -12,7 +12,7 @@ function check(P) {
   const color = (x) => must(/^#[a-f0-9]{6}$/i.test(x));
   const num = (x) => must(Number.isFinite(x));
   const one = (x, a) => must(a.includes(x));
-  must(P.version === 6, tr('Нужен проект «Переплёт» 1.0–1.5'));
+  must(P.version === 7, tr('Нужен проект «Переплёт» 1.0–1.6'));
   one(P.language, ['ru', 'en']);
   str(P.title, P.ifid, P.start);
   must(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(P.ifid));
@@ -100,9 +100,41 @@ function check(P) {
     if (b.view === 'points' && (!b.symbol.trim() || b.symbol.length > 32 || b.step <= 0))
       issue(tr('Для пунктов задайте символ до 32 знаков и шаг больше нуля'));
   }
+  function argument(id) {
+    str(id);
+    const input = area === 'actions' && obj.inputs?.find((x) => x.id === id);
+    if (!input) issue(tr('Не найден аргумент действия') + ' · ' + id);
+    return input;
+  }
+  function invocation(call) {
+    const a = find('actions', typeof call === 'string' ? call : call.id);
+    if (typeof call === 'string') return;
+    if (call.required != null) must(typeof call.required === 'boolean');
+    if (call.args === undefined) return;
+    must(call.args && typeof call.args === 'object' && !Array.isArray(call.args));
+    for (const [id, e] of Object.entries(call.args)) {
+      const def = a?.inputs?.find((x) => x.id === id);
+      if (a && !def) issue(tr('Лишний аргумент вызова') + ' · ' + a.name);
+      value(e, def?.type);
+    }
+  }
+  for (const a of P.actions) {
+    const seen = new Set();
+    must(Array.isArray(a.inputs ?? []));
+    for (const x of a.inputs || []) {
+      unique(seen, x.id);
+      must(!(x.id in Object.prototype));
+      str(x.name);
+      one(x.type, Object.keys(types));
+      must(typeof x.initial === x.type);
+      if (x.type === 'number') num(x.initial);
+    }
+  }
   function text(t) {
     str(t);
-    for (let [, id] of t.matchAll(token)) find('params', id);
+    for (let [, id] of t.matchAll(token))
+      if (id.startsWith('@')) argument(id.slice(1));
+      else find('params', id);
   }
   function value(e, type, depth = 0) {
     must(depth < 80, tr('Слишком глубокое выражение'));
@@ -116,6 +148,9 @@ function check(P) {
         actual = typeof e.v;
         one(actual, Object.keys(types));
         if (actual === 'number') num(e.v);
+        break;
+      case 'arg':
+        actual = argument(e.id)?.type;
         break;
       case 'ref':
         actual = find('params', e.id)?.type;
@@ -146,7 +181,7 @@ function check(P) {
       g.children.forEach((x) => cond(x, d + 1));
     } else {
       must(d > 0 && g.kind === 'rule');
-      one(g.left.kind, ['ref', 'qty']);
+      one(g.left.kind, ['ref', 'qty', 'arg']);
       let t = value(g.left);
       one(g.op, [...Object.keys(compare), 'has']);
       if (g.op === 'has') must(g.left.kind === 'qty');
@@ -169,8 +204,17 @@ function check(P) {
           ops(o.yes, d + 1);
           ops(o.no, d + 1);
           break;
+        case 'repeat':
+          value(o.count, 'number');
+          if (
+            o.count.kind === 'val' &&
+            (!Number.isInteger(o.count.v) || o.count.v < 0 || o.count.v > 1000)
+          )
+            issue(tr('Повторения · целое число от 0 до 1000'));
+          ops(o.ops, d + 1);
+          break;
         case 'call':
-          find('actions', o.id);
+          invocation(o);
           edges.get(obj.id).push(o.id);
           break;
         case 'param':
@@ -192,7 +236,7 @@ function check(P) {
   }
   function calls(a) {
     must(Array.isArray(a));
-    a.forEach((id) => find('actions', id));
+    a.forEach(invocation);
   }
   const media = new Map();
   must(Array.isArray(P.assets));
@@ -224,8 +268,17 @@ function check(P) {
   }
   function content(b, side = false) {
     cond(b.when);
-    one(b.kind, side ? Object.keys(sideKinds) : ['text', ...Object.keys(kinds)]);
+    one(b.kind, side ? Object.keys(sideKinds) : ['text', 'input', ...Object.keys(kinds)]);
     switch (b.kind) {
+      case 'input': {
+        str(b.label, b.placeholder, b.id);
+        if (b.integer !== undefined) must(typeof b.integer === 'boolean');
+        const param = find('params', b.id);
+        if (param?.system) issue(tr('Нельзя менять системные параметры'));
+        must(typeof b.required === 'boolean' && typeof b.multiline === 'boolean');
+        range(b.maxLength, 1, 10000, tr('Длина текста'));
+        break;
+      }
       case 'text':
         text(b.text);
         break;
@@ -286,7 +339,8 @@ function check(P) {
         if (!b.name.trim()) issue(tr('Укажите подпись кнопки на панели'));
         cond(b.enabled);
         if (b.kind === 'scene') one(b.mode, ['page', 'story', 'modal']);
-        find(b.kind === 'scene' ? 'scenes' : 'actions', b.id);
+        if (b.kind === 'action') invocation(b);
+        else find('scenes', b.id);
         break;
       case 'heading':
         str(b.name);
@@ -342,11 +396,17 @@ function check(P) {
         must(Array.isArray(obj.links));
         for (let l of obj.links) {
           str(l.name);
-          find('actions', l.id);
+          invocation(l);
           cond(l.when);
         }
       } else if (area === 'actions') {
         str(obj.cat);
+        const inputs = new Set();
+        for (const input of obj.inputs || []) {
+          const name = input.name.trim();
+          if (!name || inputs.has(name)) issue(tr('Нужны разные непустые имена аргументов'));
+          inputs.add(name);
+        }
         edges.set(obj.id, []);
         cond(obj.when);
         ops(obj.ops);
@@ -376,6 +436,7 @@ function check(P) {
           if (!c.name.trim()) issue(tr('Пустая подпись выбора'));
           cond(c.visible);
           cond(c.enabled);
+          if (c.submit !== undefined) must(typeof c.submit === 'boolean');
           calls(c.calls);
           destination(c, 'to', 'mode');
         }

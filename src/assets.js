@@ -143,7 +143,7 @@ function unpack(project, existing = null) {
     for (const b of p.sidebar) if (b.kind === 'image') b.src = convert(b.src);
     for (const i of p.items) i.image = convert(i.image);
     p.version = 3;
-  } else if ([3, 4, 5, 6].includes(p.version) && !existing) {
+  } else if ([3, 4, 5, 6, 7].includes(p.version) && !existing) {
     for (const a of p.assets) {
       const blob = dataBlob(a.data);
       if (blob.type !== a.mime || blob.size !== a.bytes)
@@ -356,6 +356,7 @@ async function boot() {
   try {
     saved = JSON.parse(
       localStorage.getItem(BACKUP) ??
+        localStorage.getItem('pereplet.project.v6') ??
         localStorage.getItem('pereplet.project.v5') ??
         localStorage.getItem('pereplet.project.v4') ??
         localStorage.getItem('pereplet.project.v3') ??
@@ -446,7 +447,7 @@ async function importProject(file) {
     manifest = await read('Project.json', 'application/json');
   const p = JSON.parse(await manifest.blob.text()),
     cache = new Map();
-  if (![3, 4, 5, 6].includes(p.version)) throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–1.5'));
+  if (![3, 4, 5, 6, 7].includes(p.version)) throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–1.6'));
   upgrade(p);
   check(p);
   for (const a of p.assets) {

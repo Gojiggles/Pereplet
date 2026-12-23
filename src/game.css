@@ -730,3 +730,54 @@ html:has(.adventure .subscene[open]) {
     height: 2.7em;
   }
 }
+.adventure .playerField {
+  margin: 1em 0;
+  display: block;
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.4;
+}
+.adventure .playerField > span {
+  font-size: 0.93em;
+  font-weight: 600;
+}
+.adventure .playerField small {
+  display: inline-block;
+  margin-left: 0.6em;
+  opacity: 0.78;
+}
+.adventure .playerField :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.65em 0.8em;
+  font: inherit;
+  line-height: 1.45;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 0.4em;
+  resize: vertical;
+}
+.adventure .playerField :is(input, textarea, select):focus {
+  outline: 2px solid var(--btn);
+  outline-offset: 2px;
+}
+.adventure .playerField option {
+  color: var(--fg);
+  background: var(--bg);
+}
+.adventure .playerField ::placeholder {
+  color: var(--fg);
+  opacity: 0.55;
+}
+.adventure article .applyFields {
+  font-size: 0.94em;
+  margin-bottom: 1.35em;
+  width: auto;
+  min-width: min(100%, 10em);
+  max-width: 100%;
+  text-align: center;
+}

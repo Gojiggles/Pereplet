@@ -1,0 +1,657 @@
+{
+  "version": 7,
+  "assets": [],
+  "language": "ru",
+  "sidebar": [
+    {
+      "kind": "param",
+      "id": "stamina",
+      "view": "bar",
+      "color": "#51c7a6",
+      "symbol": "★",
+      "step": 1,
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    },
+    {
+      "kind": "param",
+      "id": "hits",
+      "view": "value",
+      "color": "#51c7a6",
+      "symbol": "★",
+      "step": 1,
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    },
+    {
+      "kind": "param",
+      "id": "count",
+      "view": "value",
+      "color": "#51c7a6",
+      "symbol": "★",
+      "step": 1,
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    },
+    {
+      "kind": "action",
+      "id": "rest",
+      "name": "Перевести дух",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "enabled": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    }
+  ],
+  "ifid": "5BBFE2D8-61EA-44D7-AB25-01C89F8FC6CB",
+  "title": "Тренировочный двор",
+  "theme": {
+    "bg": "#121520",
+    "fg": "#eeeefa",
+    "btn": "#6752b4",
+    "size": 18,
+    "sidebarWidth": 310,
+    "storyWidth": 840,
+    "rightWidth": 280,
+    "rightOpen": false,
+    "background": "",
+    "shade": 55
+  },
+  "start": "yard",
+  "params": [
+    {
+      "id": "stamina",
+      "name": "Выносливость",
+      "desc": "",
+      "cat": "",
+      "type": "number",
+      "initial": 30,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": {
+        "kind": "val",
+        "v": 30
+      },
+      "order": 0
+    },
+    {
+      "id": "hero",
+      "name": "Имя",
+      "desc": "",
+      "cat": "",
+      "type": "string",
+      "initial": "Следопыт",
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "hits",
+      "name": "Удары",
+      "desc": "",
+      "cat": "",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "count",
+      "name": "Ударов в серии",
+      "desc": "",
+      "cat": "",
+      "type": "number",
+      "initial": 3,
+      "min": {
+        "kind": "val",
+        "v": 1
+      },
+      "max": {
+        "kind": "val",
+        "v": 6
+      },
+      "order": 0
+    },
+    {
+      "id": "verbose",
+      "name": "Подробный отчёт",
+      "desc": "",
+      "cat": "",
+      "type": "boolean",
+      "initial": true,
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "sys_current",
+      "name": "Сцена",
+      "desc": "Название открытой сцены. Обновляется до действий входа.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "current"
+    },
+    {
+      "id": "sys_previous",
+      "name": "Предыдущая сцена",
+      "desc": "Название покинутой сцены. В начале игры строка пустая.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "previous"
+    },
+    {
+      "id": "sys_subscene",
+      "name": "Предыдущая подсцена",
+      "desc": "Окно, из которого выполнен переход в текущую сюжетную сцену. При переходе без подсцены значение пустое.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "subscene"
+    }
+  ],
+  "items": [],
+  "actions": [
+    {
+      "id": "spend",
+      "cat": "",
+      "name": "Потратить выносливость",
+      "desc": "Один удар. Кнопка передаёт стоимость, название приёма и признак вывода сообщения.",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": [
+          {
+            "kind": "rule",
+            "left": {
+              "kind": "ref",
+              "id": "stamina"
+            },
+            "op": "ge",
+            "right": {
+              "kind": "arg",
+              "id": "cost"
+            }
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "id": "cost",
+          "name": "Стоимость",
+          "initial": 5,
+          "type": "number"
+        },
+        {
+          "id": "move",
+          "name": "Приём",
+          "initial": "Удар",
+          "type": "string"
+        },
+        {
+          "id": "show",
+          "name": "Показать расход",
+          "initial": true,
+          "type": "boolean"
+        }
+      ],
+      "ops": [
+        {
+          "kind": "param",
+          "id": "stamina",
+          "mode": "sub",
+          "value": {
+            "kind": "arg",
+            "id": "cost"
+          }
+        },
+        {
+          "kind": "param",
+          "id": "hits",
+          "mode": "add",
+          "value": {
+            "kind": "val",
+            "v": 1
+          }
+        },
+        {
+          "kind": "if",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": [
+              {
+                "kind": "rule",
+                "left": {
+                  "kind": "arg",
+                  "id": "show"
+                },
+                "op": "eq",
+                "right": {
+                  "kind": "val",
+                  "v": true
+                }
+              }
+            ]
+          },
+          "yes": [
+            {
+              "kind": "say",
+              "text": "⟦hero⟧ · ⟦@move⟧. Расход — ⟦@cost⟧. Осталось — ⟦stamina⟧."
+            }
+          ],
+          "no": []
+        }
+      ]
+    },
+    {
+      "id": "combo",
+      "cat": "",
+      "name": "Серия ударов",
+      "desc": "Сначала проверяем стоимость всей серии. На каждом повторе вызываем действие одного удара.",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": [
+          {
+            "kind": "rule",
+            "left": {
+              "kind": "ref",
+              "id": "stamina"
+            },
+            "op": "ge",
+            "right": {
+              "kind": "calc",
+              "op": "mul",
+              "a": {
+                "kind": "arg",
+                "id": "times"
+              },
+              "b": {
+                "kind": "arg",
+                "id": "unit"
+              }
+            }
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "id": "times",
+          "name": "Повторения",
+          "initial": 3,
+          "type": "number"
+        },
+        {
+          "id": "unit",
+          "name": "Расход за удар",
+          "initial": 5,
+          "type": "number"
+        }
+      ],
+      "ops": [
+        {
+          "kind": "repeat",
+          "count": {
+            "kind": "arg",
+            "id": "times"
+          },
+          "ops": [
+            {
+              "kind": "call",
+              "id": "spend",
+              "args": {
+                "cost": {
+                  "kind": "arg",
+                  "id": "unit"
+                },
+                "move": {
+                  "kind": "val",
+                  "v": "Удар в серии"
+                },
+                "show": {
+                  "kind": "ref",
+                  "id": "verbose"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rest",
+      "cat": "",
+      "name": "Перевести дух",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "ops": [
+        {
+          "kind": "param",
+          "id": "stamina",
+          "mode": "set",
+          "value": {
+            "kind": "val",
+            "v": 30
+          }
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "yard",
+      "name": "У манекена",
+      "x": 0,
+      "y": 0,
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "⟦hero⟧, перед тобой тренировочный манекен. Лёгкий и сильный удары вызывают одно действие с разной стоимостью.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "text",
+          "text": "В серии ⟦count⟧ уд. по 5 единиц выносливости. Можешь изменить имя и длину серии в настройках тренировки.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        }
+      ],
+      "enter": [],
+      "exit": [],
+      "background": "",
+      "columns": 1,
+      "groups": [],
+      "choices": [
+        {
+          "name": "Лёгкий удар · −5",
+          "to": "",
+          "calls": [
+            {
+              "id": "spend",
+              "required": true,
+              "args": {
+                "cost": {
+                  "kind": "val",
+                  "v": 5
+                },
+                "move": {
+                  "kind": "val",
+                  "v": "Лёгкий удар"
+                },
+                "show": {
+                  "kind": "ref",
+                  "id": "verbose"
+                }
+              }
+            }
+          ],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "name": "Сильный удар · −12",
+          "to": "",
+          "calls": [
+            {
+              "id": "spend",
+              "required": true,
+              "args": {
+                "cost": {
+                  "kind": "val",
+                  "v": 12
+                },
+                "move": {
+                  "kind": "val",
+                  "v": "Сильный удар"
+                },
+                "show": {
+                  "kind": "ref",
+                  "id": "verbose"
+                }
+              }
+            }
+          ],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "name": "Выполнить серию",
+          "to": "",
+          "calls": [
+            {
+              "id": "combo",
+              "required": true,
+              "args": {
+                "times": {
+                  "kind": "ref",
+                  "id": "count"
+                },
+                "unit": {
+                  "kind": "val",
+                  "v": 5
+                }
+              }
+            }
+          ],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "name": "Настроить тренировку",
+          "to": "setup",
+          "calls": [],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "mode": "modal"
+        }
+      ]
+    },
+    {
+      "id": "setup",
+      "name": "Настройка тренировки",
+      "x": 340,
+      "y": 0,
+      "blocks": [
+        {
+          "kind": "input",
+          "id": "hero",
+          "label": "Как тебя зовут?",
+          "placeholder": "",
+          "maxLength": 32,
+          "integer": false,
+          "multiline": false,
+          "required": true,
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "input",
+          "id": "count",
+          "label": "",
+          "placeholder": "",
+          "maxLength": 32,
+          "integer": true,
+          "multiline": false,
+          "required": false,
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "input",
+          "id": "verbose",
+          "label": "",
+          "placeholder": "",
+          "maxLength": 32,
+          "integer": false,
+          "multiline": false,
+          "required": false,
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        }
+      ],
+      "enter": [],
+      "exit": [],
+      "background": "",
+      "columns": 1,
+      "groups": [],
+      "choices": [
+        {
+          "name": "Принять и вернуться",
+          "to": "",
+          "calls": [],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "mode": "close"
+        },
+        {
+          "name": "Отменить ввод",
+          "to": "",
+          "calls": [],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "mode": "close",
+          "submit": false
+        }
+      ]
+    }
+  ],
+  "rightbar": [],
+  "styles": [],
+  "defaultStyle": ""
+}

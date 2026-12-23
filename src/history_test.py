@@ -152,12 +152,13 @@ def suite(b):
         resources = ev(
             "async()=>Object.fromEntries(await Promise.all(P.assets.map(async a=>[a.id,await dataURL(vault.get(a.key).blob)])))"
         )
-        assert new["version"] == 6 and len(new["sidebar"]) == 2
+        assert new["version"] == 7 and len(new["sidebar"]) == 2
         for x in old["params"]:
             x.pop("view")
             x.pop("color")
         for x in old["actions"]:
             x["cat"] = ""
+            x["inputs"] = []
         for x in old["scenes"]:
             for c in x["choices"]:
                 c.update(group="", style="")

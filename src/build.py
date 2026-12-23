@@ -85,7 +85,7 @@ else:
             + ";\n"
             + "\n".join(
                 read(x + ".js")
-                for x in "icons forms appearance library-ui graph editor".split()
+                for x in "icons forms training arguments appearance library-ui graph editor".split()
             ),
         )
     )

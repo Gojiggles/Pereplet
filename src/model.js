@@ -42,6 +42,7 @@ const make = {
     name: tr('Новое действие'),
     desc: '',
     when: group(),
+    inputs: [],
     ops: [],
   }),
   scenes: () => ({
@@ -304,6 +305,11 @@ function upgrade(p) {
     p.language ??= 'ru';
     for (const b of [...p.sidebar, ...p.rightbar]) if (b.kind === 'inventory') b.display ??= 'inline';
     p.version = 6;
+  }
+  // String calls remain valid. Only edited argument overrides need a call record.
+  if (p.version === 6) {
+    for (const a of p.actions) a.inputs ??= [];
+    p.version = 7;
   }
   return p;
 }

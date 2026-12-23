@@ -24,7 +24,7 @@ const section = (name, content, right = '') =>
 const hint = (t) => '<div class="hint">' + h(t) + '</div>';
 const wrap = (label, s) => (label ? '<label><span>' + h(label) + '</span>' + s + '</label>' : s);
 const blank = (t) => (t === 'number' ? 0 : t === 'boolean' ? false : '');
-function field(obj, key, title = '', type = 'text', ph = '') {
+function field(obj, key, title = '', type = 'text', ph = '', written = null) {
   let v = h(obj[key]),
     area = type === 'area';
   const attr = bind(
@@ -32,6 +32,7 @@ function field(obj, key, title = '', type = 'text', ph = '') {
       edit(
         () => {
           obj[key] = type === 'number' ? Number(e.value) || 0 : e.value;
+          written?.();
         },
         false,
         e
@@ -87,10 +88,18 @@ function named(a) {
   });
 }
 const ps = (t) => named(P.params.filter((p) => !t || p.type === t));
-const lit = (o, k, t, title) =>
+const lit = (o, k, t, title, written) =>
   t === 'boolean'
-    ? select(o[k], { true: tr('Да'), false: tr('Нет') }, (x) => (o[k] = x === 'true'), title)
-    : field(o, k, title, t === 'number' ? 'number' : 'text');
+    ? select(
+        o[k],
+        { true: tr('Да'), false: tr('Нет') },
+        (x) => {
+          o[k] = x === 'true';
+          written?.();
+        },
+        title
+      )
+    : field(o, k, title, t === 'number' ? 'number' : 'text', '', written);
 function tools(a, i, copy = true) {
   const swap = (j) => () => edit(() => ([a[i], a[j]] = [a[j], a[i]]));
   return (
@@ -119,10 +128,11 @@ function fold(o, key, label, content, initial = false, right = '') {
     '</div></details>'
   );
 }
-function exprUI(o, k, t = 'number', limit = false) {
+function exprUI(o, k, t = 'number', limit = false, written = null) {
   let e = o[k],
     kind = e?.kind || 'none',
     choices = { val: tr('Значение'), ref: tr('Параметр') };
+  if (!limit && localList(t).length) choices.arg = tr('Аргумент');
   if (t === 'string') choices.scene = tr('Название сцены');
   if (limit) choices = { none: tr('Без границы'), ...choices };
   else if (t === 'number')
@@ -131,12 +141,11 @@ function exprUI(o, k, t = 'number', limit = false) {
       calc: tr('Выражение'),
       random: tr('Случайное'),
     });
-  let source = select(
-    kind,
-    choices,
-    (v) =>
-      (o[k] =
-        v === 'none'
+  let source = select(kind, choices, (v) => {
+    o[k] =
+      v === 'arg'
+        ? { kind: 'arg', id: localList(t)[0]?.[0] || '' }
+        : v === 'none'
           ? null
           : v === 'scene'
             ? { kind: v, id: P.start }
@@ -146,11 +155,13 @@ function exprUI(o, k, t = 'number', limit = false) {
                 ? ref(ps(t)[0]?.[0] || '')
                 : v === 'qty'
                   ? { kind: v, id: P.items[0]?.id || '' }
-                  : { kind: v, op: 'add', a: val(), b: val(1) })
-  );
+                  : { kind: v, op: 'add', a: val(), b: val(1) };
+    written?.();
+  });
+  if (kind === 'arg') return row(source, pick(e, 'id', localList(t)));
   if (kind === 'scene') return row(source, pick(e, 'id', named(P.scenes)));
   if (kind === 'none') return source;
-  if (kind === 'val') return row(source, lit(e, 'v', t));
+  if (kind === 'val') return row(source, lit(e, 'v', t, '', written));
   if (kind === 'ref' || kind === 'qty')
     return row(source, pick(e, 'id', kind === 'ref' ? ps(t) : named(P.items)));
   return (
@@ -163,7 +174,8 @@ function exprUI(o, k, t = 'number', limit = false) {
     '</div>'
   );
 }
-const typeOf = (e) => (e.kind === 'qty' ? 'number' : by(P.params, e.id)?.type || 'number');
+const typeOf = (e) =>
+  e.kind === 'qty' ? 'number' : by(e.kind === 'arg' ? localInputs() : P.params, e.id)?.type || 'number';
 function newRule() {
   let x = P.params.find((x) => !x.system) || (!P.items.length && P.params[0]);
   return {
@@ -191,11 +203,19 @@ function conditions(g) {
             ? compare
             : { eq: compare.eq, ne: compare.ne };
       let left = select(
-        r.left.id,
-        [...ps().map(([id, n]) => [id, '◆ ' + n]), ...named(P.items).map(([id, n]) => [id, '▣ ' + n])],
+        r.left.kind === 'arg' ? '@' + r.left.id : r.left.id,
+        [
+          ...localList().map(([id, n]) => ['@' + id, tr('Аргумент') + ' · ' + n]),
+          ...ps().map(([id, n]) => [id, '◆ ' + n]),
+          ...named(P.items).map(([id, n]) => [id, '▣ ' + n]),
+        ],
         (id) => {
           let item = by(P.items, id);
-          r.left = item ? { kind: 'qty', id } : ref(id);
+          r.left = id.startsWith('@')
+            ? { kind: 'arg', id: id.slice(1) }
+            : item
+              ? { kind: 'qty', id }
+              : ref(id);
           r.op = item ? 'has' : 'eq';
           r.right = by(P.params, id)?.system
             ? { kind: 'scene', id: P.start }
@@ -236,13 +256,10 @@ const condUI = (g, name = tr('Условия')) =>
     name + (g.children.length ? ' · ' + g.children.length : g.not ? tr(' · НЕ') : tr(' · всегда')),
     conditions(g)
   );
-function callsUI(a) {
-  return (
-    a.map((id, i) => row(pick(a, i, named(P.actions)), tools(a, i, false))).join('') +
-    addBtn(tr('Добавить действие'), () => a.push(P.actions[0]?.id || ''))
-  );
-}
 const opNames = {
+  get repeat() {
+    return tr('Повторить');
+  },
   get param() {
     return tr('Изменить параметр');
   },
@@ -262,6 +279,7 @@ const opNames = {
 function opNew(k) {
   let p = P.params.find((x) => !x.system);
   return {
+    repeat: { kind: k, count: val(2), ops: [] },
     param: { kind: k, id: p?.id || '', mode: 'set', value: val(blank(p?.type || 'number')) },
     item: { kind: k, id: P.items[0]?.id || '', mode: 'add', value: val(1) },
     call: { kind: k, id: P.actions.find((a) => a !== current())?.id || '' },
@@ -274,7 +292,12 @@ function opsUI(a) {
     a
       .map((o, i) => {
         let body = '';
-        if (o.kind === 'call') body = pick(o, 'id', named(P.actions));
+        if (o.kind === 'call') body = actionPicker(o) + bindingsUI(o);
+        if (o.kind === 'repeat')
+          body =
+            hint(tr('Число повторений · от 0 до 1000')) +
+            exprUI(o, 'count') +
+            section(tr('Тело цикла'), opsUI(o.ops));
         if (o.kind === 'say') body = rich(o);
         if (o.kind === 'if')
           body =
@@ -323,6 +346,8 @@ function opsUI(a) {
 // Stored text uses immutable IDs. Names are only projected into the input.
 function rich(o) {
   const map = new Map(P.params.map((p) => [p.id, objectName(p).replace(/[⟦⟧\n]/g, ' ')]));
+  for (const x of localInputs())
+    map.set('@' + x.id, tr('Аргумент') + ' · ' + x.name.replace(/[⟦⟧\n]/g, ' '));
   const names = new Map();
   for (let [id, name] of map) {
     if (names.has(name)) {
@@ -336,12 +361,12 @@ function rich(o) {
     let ta = el.parentElement.previousElementSibling;
     menu(
       el,
-      P.params.length
-        ? P.params.map((p) => [
-            objectName(p),
+      map.size
+        ? [...map].map(([id, name]) => [
+            name,
             'params',
             () => {
-              ta.setRangeText('⟦' + map.get(p.id) + '⟧', ta.selectionStart, ta.selectionEnd, 'end');
+              ta.setRangeText('⟦' + name + '⟧', ta.selectionStart, ta.selectionEnd, 'end');
               ta.dispatchEvent(new Event('input', { bubbles: true }));
               ta.focus();
             },
@@ -355,7 +380,12 @@ function rich(o) {
     '>' +
     h(show(o.text)) +
     '</textarea><div class="flat">' +
-    button(tr('Вставить параметр'), 'plus', insert, 'link') +
+    button(
+      localInputs().length ? tr('Вставить параметр или аргумент') : tr('Вставить параметр'),
+      'plus',
+      insert,
+      'link'
+    ) +
     '</div>'
   );
 }
@@ -408,7 +438,8 @@ function itemUI(i) {
             l,
             'link',
             l.name || tr('Действие'),
-            pick(l, 'id', named(P.actions), tr('Действие')) +
+            actionPicker(l, tr('Действие')) +
+              bindingsUI(l) +
               field(l, 'name', tr('Подпись кнопки'), 'text', tr('Как у действия')) +
               condUI(l.when, tr('Доступность')),
             true,
@@ -554,12 +585,9 @@ function sideBody(b) {
       return (
         field(b, 'name', tr('Подпись кнопки')) +
         stylePick(b) +
-        pick(
-          b,
-          'id',
-          named(scene ? P.scenes : P.actions),
-          scene ? tr('Целевая сцена') : tr('Действие')
-        ) +
+        (scene
+          ? pick(b, 'id', named(P.scenes), tr('Целевая сцена'))
+          : actionPicker(b, tr('Действие')) + bindingsUI(b)) +
         (scene
           ? pick(
               b,
@@ -680,8 +708,9 @@ function contentUI(s) {
         fold(
           b,
           'content',
-          i + 1 + '. ' + (picture ? kinds[b.kind] : tr('Текст')),
-          (picture ? mediaEditor(b) : rich(b)) + condUI(b.when, tr('Видимость')),
+          i + 1 + '. ' + (b.kind === 'input' ? tr('Поле ввода') : picture ? kinds[b.kind] : tr('Текст')),
+          (b.kind === 'input' ? inputUI(b) : picture ? mediaEditor(b) : rich(b)) +
+            condUI(b.when, tr('Видимость')),
           true,
           tools(s.blocks, i)
         ) +
@@ -736,9 +765,12 @@ function sceneUI(s) {
                 stylePick(c, 'style', tr('Стиль кнопки'), tr('Наследовать'))
               ) +
               routeEditor(c) +
+              (s.blocks.some((b) => b.kind === 'input')
+                ? boolChoice(c.submit !== false, tr('Принять ввод перед выбором'), (v) => (c.submit = v))
+                : '') +
               condUI(c.visible, tr('Видимость')) +
               condUI(c.enabled, tr('Доступность')) +
-              section(tr('Действия'), callsUI(c.calls)),
+              section(tr('Действия'), callsUI(c.calls, true)),
             true,
             tools(s.choices, i)
           )
@@ -793,6 +825,7 @@ function form(k, o) {
       : k === 'items'
         ? itemUI(o)
         : categoryUI(o) +
+          inputsUI(o) +
           condUI(o.when, tr('Условия выполнения')) +
           section(tr('Операции'), opsUI(o.ops))) +
     fold(o, 'id', tr('Идентификатор'), '<code>' + h(o.id) + '</code>') +
@@ -825,7 +858,7 @@ function settingsUI() {
     stylesUI() +
     section(
       tr('Формат'),
-      hint(tr('Переплёт 1.5 · JSON 6 · SugarCube ') + FORMAT.version) + '<code>' + h(P.ifid) + '</code>'
+      hint(tr('Переплёт 1.6 · JSON 7 · SugarCube ') + FORMAT.version) + '<code>' + h(P.ifid) + '</code>'
     ) +
     '</div>'
   );

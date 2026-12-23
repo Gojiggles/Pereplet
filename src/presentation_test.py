@@ -103,7 +103,7 @@ def suite(browser):
             L("#import").set_input_files(Path(os.environ["LEGACY12"]) / file)
             p.wait_for_function("P.title!=='Loading' && !document.body.inert")
             assert ev(
-                "P.version===6 && P.sidebar[0].rows.length===5 && P.sidebar[0].rows[0].view==='bar'&&!P.params.some(x=>'view' in x)&&!P.rightbar.length && !check(P).length"
+                "P.version===7 && P.sidebar[0].rows.length===5 && P.sidebar[0].rows[0].view==='bar'&&!P.params.some(x=>'view' in x)&&!P.rightbar.length && !check(P).length"
             )
         print("Migration 1.2 JSON and ZIP OK", flush=True)
         ev("loadProject(clone(DEMO),false)")

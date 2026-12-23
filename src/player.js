@@ -95,9 +95,9 @@ function player(P, rules) {
       notice.setAttribute('role', 'status');
 
       const alertMsg = (x) => {
-        const notice = (layers.at(-1)?.body || story).querySelector('.notice');
-        notice.textContent = String(x);
-        notice.scrollIntoView({ block: 'nearest' });
+        const target = (layers.at(-1)?.body || story).querySelector('.notice') || notice;
+        target.textContent = String(x);
+        if (target.isConnected) target.scrollIntoView({ block: 'nearest' });
       };
       function matches(g) {
         try {
@@ -106,6 +106,15 @@ function player(P, rules) {
           alertMsg(tr('Ошибка условия. ') + e.message);
           return false;
         }
+      }
+      function linkedButton(link, name, available, cls = '', style = '') {
+        let prepared;
+        try {
+          if (available) prepared = R.prepare(link, s);
+        } catch (e) {
+          alertMsg(e.message);
+        }
+        return button(name, () => act([prepared.call]), !!prepared?.ok, cls, style);
       }
       function button(name, fn, enabled = true, cls = '', style = '') {
         const b = el('button', cls, name);
@@ -239,7 +248,7 @@ function player(P, rules) {
           body.scrollTop = offset;
         }
       }
-      function act(calls, to = '', mode = 'story', score = null, source = null) {
+      function act(calls, to = '', mode = 'story', score = null, source = null, fields = []) {
         if (!root.isConnected) return;
         const { next, ids, local } = R.route(
           s,
@@ -247,7 +256,8 @@ function player(P, rules) {
           calls,
           to,
           mode,
-          score
+          score,
+          fields
         );
         if (!local) return move(next);
         const parentLog = s.log;
@@ -564,12 +574,7 @@ function player(P, rules) {
             const links = el('div', 'bagActions');
             for (const link of item.links) {
               const a = actions.get(link.id);
-              const use = button(
-                link.name || a.name,
-                () => act([link.id]),
-                matches(link.when) && matches(a.when),
-                'useItem'
-              );
+              const use = linkedButton(link, link.name || a.name, matches(link.when), 'useItem');
               links.append(use);
             }
             if (links.childElementCount) detail.append(links);
@@ -677,9 +682,7 @@ function player(P, rules) {
           box.append(el('b', '', i.name + ' × ' + s.i[i.id]), el('small', '', i.desc));
           for (const link of i.links) {
             const a = actions.get(link.id);
-            box.append(
-              button(link.name || a.name, () => act([link.id]), matches(link.when) && matches(a.when))
-            );
+            box.append(linkedButton(link, link.name || a.name, matches(link.when)));
           }
           panel.append(box);
         }
@@ -754,15 +757,7 @@ function player(P, rules) {
               } else collection(b);
               break;
             case 'action':
-              panel.append(
-                button(
-                  b.name,
-                  () => act([b.id]),
-                  matches(b.enabled) && matches(actions.get(b.id).when),
-                  'sideAction',
-                  b.style
-                )
-              );
+              panel.append(linkedButton(b, b.name, matches(b.enabled), 'sideAction', b.style));
               break;
             case 'scene':
               panel.append(
@@ -791,7 +786,51 @@ function player(P, rules) {
         rightPanel.scrollTop = rightScroll;
       });
       draw(scene, story, false);
+      function playerField(b, inputs) {
+        const p = params.get(b.id),
+          number = p.type === 'number',
+          flag = p.type === 'boolean';
+        const field = el('label', 'playerField');
+        const title = b.label || p.name;
+        field.append(el('span', '', title + (b.required && p.type === 'string' ? ' *' : '')));
+        const control = el(flag ? 'select' : !number && b.multiline ? 'textarea' : 'input');
+        control.dataset.param = b.id;
+        if (flag) {
+          control.append(new Option(tr('Да'), 'true'), new Option(tr('Нет'), 'false'));
+        } else if (number) {
+          control.type = 'number';
+          control.step = b.integer ? '1' : 'any';
+          control.required = true;
+          const bounds = [p.min, p.max].map((e, j) => (e ? R.expr(e, s) : j ? '∞' : '−∞'));
+          if (p.min || p.max) field.append(el('small', '', bounds.join(' … ')));
+        } else {
+          control.placeholder = b.placeholder;
+          control.maxLength = b.maxLength;
+          control.required = b.required;
+          if (b.multiline) control.rows = 3;
+        }
+        control.value = String(s.p[b.id]);
+        field.append(control);
+        inputs.push(() => {
+          const value = flag ? control.value === 'true' : number ? control.valueAsNumber : control.value;
+          if (number && b.integer && !Number.isInteger(value)) {
+            control.focus();
+            throw Error(tr('Введите целое число') + ' · ' + title);
+          }
+          if (
+            !control.checkValidity() ||
+            (p.type === 'string' && ((b.required && !value.trim()) || value.length > b.maxLength))
+          ) {
+            control.focus();
+            throw Error(tr('Проверьте поле') + ' · ' + title);
+          }
+          return { id: p.id, value, required: b.required, maxLength: b.maxLength };
+        });
+        return field;
+      }
       function draw(scene, story, modal) {
+        const inputs = [];
+        const readFields = () => inputs.map((read) => read());
         story.append(modal ? el('div', 'notice') : notice);
         if (!modal && s.origin) story.append(button(tr('Вернуться к сюжету'), resume, true, 'resume'));
         // Retain the leading illustration(s) above the heading in migrated stories.
@@ -802,9 +841,29 @@ function player(P, rules) {
             story.append(el('h1', '', scene.name));
             heading = true;
           }
-          story.append(b.kind !== 'text' ? media(b) : el('p', '', R.fmt(b.text, s)));
+          story.append(
+            b.kind === 'input'
+              ? playerField(b, inputs)
+              : b.kind !== 'text'
+                ? media(b)
+                : el('p', '', R.fmt(b.text, s))
+          );
         }
         if (!heading) story.append(el('h1', '', scene.name));
+        if (inputs.length) {
+          const apply = button(
+            tr('Применить'),
+            () => {
+              const fields = readFields();
+              if (fields.every((f) => s.p[f.id] === f.value))
+                return alertMsg(tr('Значения не изменились'));
+              act([], '', 'stay', null, null, fields);
+            },
+            true,
+            'applyFields'
+          );
+          story.append(apply);
+        }
         const log = el('div', 'log', s.log.join('\n'));
         log.hidden = !s.log.length;
         log.setAttribute('role', 'status');
@@ -822,7 +881,7 @@ function player(P, rules) {
             grid.append(
               button(
                 (ok ? '' : '🔒 ') + c.name,
-                () => act(c.calls, c.to, c.mode),
+                () => act(c.calls, c.to, c.mode, null, null, c.submit === false ? [] : readFields()),
                 ok,
                 'choiceButton',
                 c.style || group.style

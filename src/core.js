@@ -12,13 +12,17 @@ function rules(P, random = Math.random) {
     throw Error(m);
   };
   const finite = (x) => (Number.isFinite(x) ? x : fail(tr('Ожидалось конечное число')));
-  function expr(e, s) {
+  function expr(e, s, args) {
+    if (e.kind === 'arg') {
+      if (!args?.has(e.id)) fail(tr('Не найден аргумент действия'));
+      return args.get(e.id);
+    }
     if (e.kind === 'scene') return scenes.get(e.id)?.name ?? fail(tr('Нет сцены'));
     if (e.kind === 'val') return e.v;
     if (e.kind === 'ref') return params.has(e.id) ? s.p[e.id] : fail(tr('Нет параметра'));
     if (e.kind === 'qty') return items.has(e.id) ? s.i[e.id] : fail(tr('Нет предмета'));
-    let a = finite(expr(e.a, s)),
-      b = finite(expr(e.b, s));
+    let a = finite(expr(e.a, s, args)),
+      b = finite(expr(e.b, s, args));
     if (e.kind === 'random') {
       let l = Math.ceil(Math.min(a, b)),
         h = Math.floor(Math.max(a, b));
@@ -28,19 +32,20 @@ function rules(P, random = Math.random) {
     if (e.op === 'div' && b === 0) fail(tr('Деление на ноль'));
     return finite({ add: () => a + b, sub: () => a - b, mul: () => a * b, div: () => a / b }[e.op]());
   }
-  function test(g, s) {
+  function test(g, s, args) {
     if (g.kind === 'group') {
-      let ok = !g.children.length || g.children[g.mode === 'all' ? 'every' : 'some']((x) => test(x, s));
+      let ok =
+        !g.children.length || g.children[g.mode === 'all' ? 'every' : 'some']((x) => test(x, s, args));
       return g.not ? !ok : ok;
     }
-    const key = params.get(g.left.id)?.system;
+    const key = g.left.kind === 'ref' && params.get(g.left.id)?.system;
     if (key && g.right?.kind === 'scene') {
       const id = key === 'current' ? s.scene : key === 'subscene' ? s.previousSubscene : s.previous;
       return g.op === 'eq' ? id === g.right.id : id !== g.right.id;
     }
-    const a = expr(g.left, s);
+    const a = expr(g.left, s, args);
     if (g.op === 'has') return a > 0;
-    const b = expr(g.right, s);
+    const b = expr(g.right, s, args);
     return { eq: a === b, ne: a !== b, gt: a > b, lt: a < b, ge: a >= b, le: a <= b }[g.op];
   }
   // Sort bounds so changing a resource cap propagates to every dependent.
@@ -66,14 +71,61 @@ function rules(P, random = Math.random) {
       s.p[p.id] = Math.min(hi, Math.max(lo, finite(s.p[p.id])));
     }
   }
-  const fmt = (t, s) =>
+  const fmt = (t, s, args) =>
     t.replace(/⟦([^⟧]*)⟧/g, (_, id) => {
-      let v = s.p[id];
+      let v = id.startsWith('@') ? args?.get(id.slice(1)) : s.p[id];
       return typeof v === 'boolean' ? (v ? tr('Да') : tr('Нет')) : String(v ?? '—');
     });
-  function turn(prev, calls, to, score = null, resume = false, sourceWindow = '') {
+  // Bind by value once, in the caller's scope. Each invocation owns its own frame.
+  function bindCall(call, s, parent) {
+    const id = typeof call === 'string' ? call : call.id,
+      a = actions.get(id);
+    if (!a) fail(tr('Действие не найдено'));
+    const args = new Map();
+    for (const input of a.inputs || []) {
+      const e = call.args?.[input.id];
+      const v = e === undefined ? input.initial : expr(e, s, parent);
+      if (typeof v !== input.type) fail(tr('Несовместимые типы'));
+      if (input.type === 'number') finite(v);
+      args.set(input.id, v);
+    }
+    return { a, args };
+  }
+  // Freeze rolled argument values for buttons that check the action before use.
+  function prepare(call, s) {
+    const { a, args } = bindCall(call, s);
+    return {
+      ok: test(a.when, s, args),
+      call: { id: a.id, args: Object.fromEntries([...args].map(([id, v]) => [id, { kind: 'val', v }])) },
+    };
+  }
+  function applyFields(s, fields) {
+    const seen = new Set();
+    for (const { id, value, required, maxLength } of fields) {
+      const p = params.get(id);
+      if (!p || p.system || typeof value !== p.type) fail(tr('Недопустимое поле ввода'));
+      if (seen.has(id)) fail(tr('Несколько полей меняют один параметр') + ' · ' + p.name);
+      seen.add(id);
+      if (p.type === 'number') finite(value);
+      if (p.type === 'string' && ((required && !value.trim()) || value.length > maxLength))
+        fail(tr('Проверьте поле') + ' · ' + p.name);
+      s.p[id] = value;
+    }
+    if (fields.length) {
+      clamp(s);
+      for (const { id, value } of fields)
+        if (value !== s.p[id]) {
+          const p = params.get(id);
+          const lo = p.min ? expr(p.min, s) : '−∞',
+            hi = p.max ? expr(p.max, s) : '∞';
+          fail(p.name + ' · ' + tr('Допустимый диапазон') + ' ' + lo + ' … ' + hi);
+        }
+    }
+  }
+  function turn(prev, calls, to, score = null, resume = false, sourceWindow = '', fields = []) {
     const s = JSON.parse(JSON.stringify(prev));
     s.log = [];
+    applyFields(s, fields);
     if (score) {
       if (params.get(score.id)?.type !== 'number') fail(tr('Нужен числовой параметр'));
       s.p[score.id] = finite(score.value);
@@ -81,31 +133,45 @@ function rules(P, random = Math.random) {
     }
     let budget = 10000;
     const stack = new Set();
-    function run(id) {
+    function run(call, parent) {
+      const { a, args } = bindCall(call, s, parent),
+        id = a.id;
       if (--budget < 0 || stack.size >= 64 || stack.has(id))
         fail(tr('Прерван повторный вызов действия'));
-      let a = actions.get(id);
-      if (!a) fail(tr('Действие не найдено'));
-      if (!test(a.when, s)) return;
+      if (!test(a.when, s, args)) {
+        if (call.required) fail(tr('Условия действия не выполнены') + ' · ' + a.name);
+        return;
+      }
       stack.add(id);
-      ops(a.ops);
+      ops(a.ops, args);
       stack.delete(id);
     }
-    function ops(list) {
+    function ops(list, args) {
       for (let op of list) {
         if (--budget < 0) fail(tr('Слишком много операций за ход'));
         switch (op.kind) {
           case 'if':
-            ops(test(op.when, s) ? op.yes : op.no);
+            ops(test(op.when, s, args) ? op.yes : op.no, args);
             break;
+          case 'repeat': {
+            const n = expr(op.count, s, args);
+            if (!Number.isInteger(n) || n < 0 || n > 1000)
+              fail(tr('Повторения · целое число от 0 до 1000'));
+            for (let i = 0; i < n; i++) {
+              if (--budget < 0) fail(tr('Слишком много операций за ход'));
+              ops(op.ops, args);
+            }
+            break;
+          }
           case 'call':
-            run(op.id);
+            run(op, args);
             break;
+
           case 'say':
-            s.log.push(fmt(op.text, s));
+            s.log.push(fmt(op.text, s, args));
             break;
           case 'item': {
-            let n = Math.trunc(finite(expr(op.value, s)));
+            let n = Math.trunc(finite(expr(op.value, s, args)));
             let x = op.mode === 'set' ? n : s.i[op.id] + (op.mode === 'add' ? n : -n);
             if (!Number.isSafeInteger(x)) fail(tr('Недопустимое количество'));
             s.i[op.id] = Math.max(0, x);
@@ -118,7 +184,8 @@ function rules(P, random = Math.random) {
               op.mode === 'set'
                 ? op.value
                 : { kind: 'calc', op: op.mode, a: { kind: 'ref', id: op.id }, b: op.value },
-              s
+              s,
+              args
             );
             if (typeof v !== p.type) fail(tr('Несовместимые типы'));
             s.p[op.id] = v;
@@ -130,7 +197,7 @@ function rules(P, random = Math.random) {
         }
       }
     }
-    calls.forEach(run);
+    calls.forEach((c) => run(c));
     if (to) {
       s.previousSubscene = sourceWindow;
       if (subscene) s.p[subscene.id] = sourceWindow ? scenes.get(sourceWindow).name : '';
@@ -138,11 +205,11 @@ function rules(P, random = Math.random) {
         const old = scenes.get(s.scene);
         s.previous = s.scene;
         if (previous) s.p[previous.id] = old.name;
-        (old.exit || []).forEach(run);
+        (old.exit || []).forEach((c) => run(c));
       }
       s.scene = to;
       if (current) s.p[current.id] = scenes.get(to).name;
-      if (!resume) scenes.get(to).enter.forEach(run);
+      if (!resume) scenes.get(to).enter.forEach((c) => run(c));
     }
     return s;
   }
@@ -157,7 +224,7 @@ function rules(P, random = Math.random) {
   }
   // Compose the complete transition before committing anything to SugarCube.
   // The window stack belongs to the view. Only game data enters the timeline.
-  function route(prev, windows, calls, to = '', mode = 'story', score = null) {
+  function route(prev, windows, calls, to = '', mode = 'story', score = null, fields = []) {
     const top = windows.at(-1),
       ids = windows.slice(),
       actions = [...calls];
@@ -179,12 +246,20 @@ function rules(P, random = Math.random) {
       while (ids.length) pop();
       target = to;
     }
-    const next = turn(prev, actions, target, score, false, target && top ? top : '');
+    const next = turn(
+      prev,
+      actions,
+      target,
+      score,
+      false,
+      target && top && top !== '@inventory' ? top : '',
+      fields
+    );
     if (target) {
       if (mode === 'page') next.origin = prev.origin || prev.scene;
       else delete next.origin;
     }
     return { next, ids, local: !target && !!(windows.length || ids.length) };
   }
-  return { initial, turn, route, fmt, test, expr };
+  return { initial, turn, route, fmt, test, expr, prepare };
 }

@@ -22,6 +22,15 @@ with sync_playwright() as pw:
         with page.expect_download(timeout=10000) as dl:
             page.evaluate("mode=>run(mode)", mode)
         dl.value.save_as(out / ("Ogni" + suffix))
+    for lang, stem in [("ru", "Training"), ("en", "Training-en")]:
+        page.evaluate(
+            "lang=>{setLanguage(lang);loadProject(trainingProject(),false)}", lang
+        )
+        assert page.evaluate("!check(P).length"), page.evaluate("check(P)")
+        for mode in ("html", "json", "twee"):
+            with page.expect_download(timeout=15000) as dl:
+                page.evaluate("mode=>run(mode)", mode)
+            dl.value.save_as(out / (stem + "." + mode))
     page.evaluate("setLanguage('en');loadProject(exampleProject(),false)")
     assert page.evaluate("!check(P).length && P.language==='en'")
     for mode, suffix in [("html", ".html"), ("json", ".json")]:

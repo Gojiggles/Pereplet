@@ -236,13 +236,27 @@ function playback(b) {
 function blockButtons(s) {
   const add = (kind) => {
     const a = recommendedAsset(kind);
-    const b = kind === 'text' ? block() : makeMedia(kind, a?.id || '');
+    const b =
+      kind === 'input'
+        ? {
+            kind,
+            id: P.params.find((x) => !x.system)?.id || '',
+            label: '',
+            placeholder: '',
+            required: false,
+            multiline: false,
+            maxLength: 120,
+            when: group(),
+          }
+        : kind === 'text'
+          ? block()
+          : makeMedia(kind, a?.id || '');
     edit(() => s.blocks.push(b));
     $('.sceneCard:last-child')?.scrollIntoView({ block: 'nearest' });
   };
   return (
     '<div class="flat blockAdd">' +
-    Object.entries({ text: tr('Текстовый блок'), ...kinds })
+    Object.entries({ text: tr('Текстовый блок'), ...kinds, input: tr('Поле ввода') })
       .map(([k, name]) => button(name, kindIcons[k] || 'edit', () => add(k), 'add'))
       .join('') +
     '</div>'

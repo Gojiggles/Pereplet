@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "sidebar": [
     {
       "kind": "group",
@@ -525,7 +525,8 @@
         ]
       },
       "desc": "Restores up to 35 health and consumes one vial.",
-      "cat": "Hero / Training"
+      "cat": "Hero / Training",
+      "inputs": []
     },
     {
       "id": "rest",
@@ -561,7 +562,8 @@
         "children": []
       },
       "desc": "",
-      "cat": "Hero / Training"
+      "cat": "Hero / Training",
+      "inputs": []
     },
     {
       "id": "practice",
@@ -610,7 +612,8 @@
         ]
       },
       "desc": "",
-      "cat": "Hero / Training"
+      "cat": "Hero / Training",
+      "inputs": []
     },
     {
       "id": "meet",
@@ -646,7 +649,8 @@
         ]
       },
       "desc": "",
-      "cat": "Hero / Combat"
+      "cat": "Hero / Combat",
+      "inputs": []
     },
     {
       "id": "victory",
@@ -682,7 +686,8 @@
         "children": []
       },
       "desc": "",
-      "cat": "Hero / Combat"
+      "cat": "Hero / Combat",
+      "inputs": []
     },
     {
       "id": "attack",
@@ -832,7 +837,8 @@
         ]
       },
       "desc": "",
-      "cat": "Hero / Combat"
+      "cat": "Hero / Combat",
+      "inputs": []
     },
     {
       "id": "unlock",
@@ -859,7 +865,8 @@
         "children": []
       },
       "desc": "",
-      "cat": "World / Journey"
+      "cat": "World / Journey",
+      "inputs": []
     },
     {
       "id": "mark",
@@ -886,7 +893,8 @@
         "children": []
       },
       "desc": "",
-      "cat": "World / Journey"
+      "cat": "World / Journey",
+      "inputs": []
     },
     {
       "id": "read",
@@ -904,7 +912,8 @@
         "children": []
       },
       "desc": "",
-      "cat": "World / Journey"
+      "cat": "World / Journey",
+      "inputs": []
     },
     {
       "id": "prize",
@@ -953,7 +962,8 @@
           "text": "The lock clicks. Inside lies a vial of crimson potion. Score — ⟦points⟧."
         }
       ],
-      "cat": "World / Chest"
+      "cat": "World / Chest",
+      "inputs": []
     },
     {
       "id": "locked",
@@ -971,7 +981,8 @@
           "text": "The dials have reset. Try again."
         }
       ],
-      "cat": "World / Chest"
+      "cat": "World / Chest",
+      "inputs": []
     },
     {
       "id": "countAtlas",
@@ -994,7 +1005,8 @@
             "v": 1
           }
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip00",
@@ -1012,7 +1024,8 @@
           "kind": "say",
           "text": "There’s a chest hidden at the crossroads. Take a look at the lock."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip01",
@@ -1030,7 +1043,8 @@
           "kind": "say",
           "text": "You can rest and train by the fire."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip02",
@@ -1048,7 +1062,8 @@
           "kind": "say",
           "text": "Raise Swordsmanship to 3 to cross the ledge."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip10",
@@ -1066,7 +1081,8 @@
           "kind": "say",
           "text": "Open Inventory and select Drink to restore health."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip11",
@@ -1084,7 +1100,8 @@
           "kind": "say",
           "text": "The guardian’s key opens the tower gate."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip12",
@@ -1102,7 +1119,8 @@
           "kind": "say",
           "text": "You can read the keeper’s letter in your inventory."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip20",
@@ -1120,7 +1138,8 @@
           "kind": "say",
           "text": "Your Swordsmanship is ⟦skill⟧. Training costs 10 mana."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip21",
@@ -1138,7 +1157,8 @@
           "kind": "say",
           "text": "Rest by the fire to regain your strength."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "tip22",
@@ -1156,7 +1176,8 @@
           "kind": "say",
           "text": "The order of the symbols is sun, moon, star."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "meetGuide",
@@ -1179,7 +1200,8 @@
             "v": 1
           }
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "leaveGuide",
@@ -1197,7 +1219,8 @@
           "kind": "say",
           "text": "Iva nods goodbye."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "takeFlask",
@@ -1246,7 +1269,8 @@
           "kind": "say",
           "text": "You have one more potion in your pack."
         }
-      ]
+      ],
+      "inputs": []
     },
     {
       "id": "shutBag",
@@ -1264,7 +1288,8 @@
           "kind": "say",
           "text": "The brass buckle snaps shut."
         }
-      ]
+      ],
+      "inputs": []
     }
   ],
   "scenes": [

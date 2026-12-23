@@ -87,7 +87,7 @@ function compile(P, mode = 'html') {
     title +
     '" startnode="' +
     (P.scenes.indexOf(start) + 1) +
-    '" creator="Pereplet" creator-version="1.5" ifid="' +
+    '" creator="Pereplet" creator-version="1.6" ifid="' +
     P.ifid +
     '" format="SugarCube" format-version="' +
     FORMAT.version +

@@ -1,0 +1,1966 @@
+:: StoryTitle
+Training yard
+
+:: StoryData
+{
+  "ifid": "60D8A3CD-E831-45D4-B4B8-41A8646A54C7",
+  "format": "SugarCube",
+  "format-version": "2.37.3",
+  "start": "Scene_yard"
+}
+
+:: Style [stylesheet]
+:root{--bg:#121520;--fg:#eeeefa;--btn:#6752b4;--on:white;--fs:18px}
+#ui-bar {
+  display: none;
+}
+#story,
+#ui-bar.stowed ~ #story {
+  margin: 0 !important;
+}
+#passages {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+.adventure {
+  font:
+    var(--fs)/1.57 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  --line: color-mix(in srgb, var(--fg) 15%, transparent);
+  --panel: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --soft: color-mix(in srgb, var(--fg) 7%, transparent);
+  --w: min(var(--side), calc(100vw - 68px));
+  padding-left: var(--w);
+}
+.adventure * {
+  box-sizing: border-box;
+}
+.adventure.collapsed {
+  padding-left: 0;
+}
+.adventure article {
+  margin: auto;
+  max-width: var(--story);
+  padding: clamp(22px, 3.5vw, 56px) clamp(24px, 3.1vw, 52px) 80px;
+}
+.adventure .side {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--w);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(13px, 0.84em, 22px);
+  line-height: 1.44;
+}
+.adventure.collapsed .side {
+  display: none;
+}
+.sideHead,
+.sideFoot {
+  padding: 1em 1.25em;
+  flex: none;
+}
+.sideHead {
+  border-bottom: 1px solid var(--line);
+}
+.sideContent {
+  flex: 1;
+  min-height: 0;
+  padding: 1.1em 1.4em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.sideFoot,
+.history {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 0.45em;
+}
+.sideFoot {
+  border-top: 1px solid var(--line);
+}
+.history {
+  grid-template-columns: 1fr 1fr;
+}
+.gameTitle {
+  font:
+    bold 1.43em/1.24 Georgia,
+    serif;
+  display: block;
+  margin-top: 0.72em;
+}
+.adventure h1 {
+  font:
+    bold 1.85em Georgia,
+    serif;
+  margin: 0.65em 0;
+}
+.adventure h1:first-of-type {
+  overflow-wrap: anywhere;
+}
+.adventure h2 {
+  font-size: 1.08em;
+  margin: 1.25em 0 0.55em;
+}
+.adventure .sideContent h2:first-child {
+  margin-top: 0;
+}
+.adventure h4 {
+  margin: 0.9em 0 0.45em;
+  font-size: 0.8em;
+  opacity: 0.72;
+  font-weight: 550;
+}
+.adventure hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 1em 0;
+}
+.adventure p,
+.adventure small,
+.log {
+  white-space: pre-wrap;
+}
+.adventure small {
+  display: block;
+  opacity: 0.8;
+  margin: 0.3em 0;
+  font-size: 0.9em;
+}
+.adventure .illustration {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1em 0;
+  border-radius: 12px;
+}
+.adventure .illustration.center {
+  margin-inline: auto;
+}
+.adventure .illustration.right {
+  margin-inline-start: auto;
+}
+.adventure article > .notice:empty + img {
+  margin-top: 0;
+}
+.adventure button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--btn);
+  color: var(--on);
+  font: inherit;
+  padding: 0.56em 0.85em;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adventure button:hover {
+  filter: brightness(1.17);
+}
+.adventure button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.adventure button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.adventure button.collapse {
+  position: fixed;
+  z-index: 31;
+  left: var(--w);
+  top: 16px;
+  width: 30px;
+  height: 44px;
+  font: 25px/1 system-ui;
+  border-radius: 0 9px 9px 0;
+  padding: 0;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-left: none;
+}
+.adventure.collapsed .collapse {
+  left: 0;
+}
+.adventure article button,
+.adventure .sideAction {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0.6em 0;
+}
+.adventure article .resume,
+.adventure .sideAction,
+.adventure .history button,
+.adventure .sideFoot button,
+.adventure .closeSave {
+  color: var(--fg);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.adventure article .resume {
+  width: fit-content;
+  font-size: 0.86em;
+  margin-top: 0;
+}
+.history button,
+.sideFoot button {
+  padding: 0.5em 0.2em;
+}
+.history .back::before,
+.resume::before {
+  content: '← ';
+  font-weight: bold;
+}
+.history .forward::after {
+  content: ' →';
+  font-weight: bold;
+}
+.adventure .sideAction::after {
+  content: '›';
+  float: right;
+}
+.adventure .sideAction:hover:not(:disabled),
+.adventure .history button:hover:not(:disabled),
+.adventure .sideFoot button:hover,
+.adventure .resume:hover {
+  background: var(--btn);
+  color: var(--on);
+}
+.log,
+.notice:not(:empty) {
+  padding: 1em 1.2em;
+  background: var(--soft);
+  border-radius: 10px;
+  margin-bottom: 1em;
+  border-left: 4px solid var(--btn);
+}
+.adventure .bar {
+  height: 7px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 8px;
+  margin: 0.34em 0 0.78em;
+  overflow: hidden;
+}
+.adventure .bar div {
+  height: 100%;
+}
+.adventure .stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.3em;
+}
+.adventure .stat b {
+  font-variant-numeric: tabular-nums;
+}
+.adventure section {
+  padding: 0.65em 0;
+  border-top: 1px solid var(--line);
+  display: flow-root;
+}
+.adventure section img {
+  width: 3.2em;
+  float: left;
+  margin-right: 0.7em;
+  border-radius: 6px;
+}
+.adventure section button {
+  font-size: 0.94em;
+  padding: 0.35em 0.8em;
+  margin: 0.3em 0.25em 0 0;
+}
+.adventure .saveMenu {
+  width: min(430px, 91vw);
+  padding: 1.35em;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-size: 0.92em;
+}
+.saveMenu[open] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55em;
+}
+.saveMenu h2,
+.saveStatus,
+.saveMenu .closeSave {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.saveStatus {
+  font-size: 0.92em;
+  margin-bottom: 1em;
+}
+.saveMenu::backdrop {
+  background: #040613a6;
+}
+@media (max-width: 699px) {
+  .adventure {
+    padding-left: 0;
+  }
+  .adventure:not(.collapsed) .side {
+    box-shadow: 0 0 0 100vw #0007;
+  }
+  .adventure article {
+    padding: 64px 18px;
+  }
+  .adventure .side {
+    font-size: min(0.86em, 17px);
+  }
+}
+@media (max-height: 440px) {
+  .sideHead,
+  .sideFoot {
+    padding: 0.35em 0.65em;
+  }
+  .gameTitle {
+    font-size: 1em;
+    margin: 0.2em 0;
+  }
+}
+@media (min-width: 700px) {
+  .adventure {
+    --w: min(var(--side), calc(100vw - 380px));
+  }
+}
+.adventure .gameTitle {
+  max-height: 18vh;
+  overflow-y: auto;
+}
+.adventure article {
+  min-width: 0;
+}
+@media (min-width: 700px) and (max-width: 1150px) {
+  .adventure article {
+    padding-left: 42px;
+  }
+}
+.mini {
+  margin: 1em auto;
+}
+.miniFrame {
+  display: block;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.adventure article .launch {
+  text-align: center;
+  font-weight: 600;
+}
+.adventure article video.illustration {
+  max-height: 80vh;
+  background: #050814;
+}
+.adventure audio.illustration {
+  min-width: min(240px, 100%);
+}
+
+.adventure {
+  min-height: 100vh;
+  box-sizing: border-box;
+  --rw: min(var(--right), calc(100vw - 68px));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+.adventure .rightPanel {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: var(--rw);
+  z-index: 30;
+  font-size: clamp(13px, 0.84em, 22px);
+  line-height: 1.44;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+.adventure.rightClosed .rightPanel {
+  display: none;
+}
+.adventure button.collapseRight {
+  position: fixed;
+  z-index: 31;
+  top: 16px;
+  right: var(--rw);
+  padding: 0;
+  width: 30px;
+  height: 44px;
+  font: 25px/1 system-ui;
+  border-radius: 9px 0 0 9px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-right: none;
+}
+.adventure.rightClosed .collapseRight {
+  right: 0;
+}
+@media (min-width: 880px) {
+  .adventure:not(.rightClosed) {
+    padding-right: var(--rw);
+    --rw: min(var(--right), calc(100vw - 380px));
+  }
+  .adventure:not(.collapsed):not(.rightClosed) {
+    --rw: min(var(--right), calc(50vw - 175px));
+    --w: min(var(--side), calc(50vw - 175px));
+  }
+}
+@media (max-width: 879px) {
+  .adventure:not(.rightClosed) .rightPanel {
+    box-shadow: 0 0 0 100vw #0007;
+  }
+}
+@media (min-width: 700px) {
+  .adventure article {
+    padding-inline: max(38px, 3vw);
+  }
+}
+.adventure article {
+  container-type: inline-size;
+}
+.adventure .points {
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+.adventure .choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 0.65em 0 1.15em;
+}
+.adventure .choiceGrid button {
+  margin: 0;
+  height: 100%;
+  white-space: normal;
+}
+.adventure .choiceGrid:not([data-columns='1']) button {
+  text-align: center;
+  padding-inline: 0.4em;
+}
+@container (max-width:540px) {
+  .adventure article .choiceGrid {
+    grid-template-columns: repeat(min(3, var(--columns)), minmax(0, 1fr));
+  }
+}
+@container (max-width:310px) {
+  .adventure article .choiceGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Native dialogs stay in the top layer and isolate focus from underlying passages. */
+html:has(.adventure .subscene[open]) {
+  overflow: hidden;
+}
+.adventure .subscene {
+  color: var(--fg);
+  background-color: var(--bg);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid color-mix(in srgb, var(--fg) 26%, transparent);
+  border-radius: 18px;
+  box-shadow: 0 16px 65px #0008;
+  font: inherit;
+  margin: auto;
+  padding: 0;
+  width: fit-content;
+  min-width: min(24em, 92vw);
+  max-width: min(94vw, var(--story), 46em);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.adventure .subscene[open] {
+  display: flex;
+  flex-direction: column;
+}
+.adventure .subscene::backdrop {
+  background: rgba(3, 5, 12, 0.57);
+}
+.adventure .subHead {
+  display: flex;
+  flex: none;
+  gap: 1em;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75em 1.35em;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.adventure .subHead h2 {
+  margin: 0;
+  font:
+    bold 1.35em/1.2 Georgia,
+    serif;
+  max-height: 16dvh;
+  overflow: auto;
+}
+.adventure .subHead button.subClose {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--fg);
+  font: 22px/1 system-ui;
+  border-radius: 50%;
+}
+.adventure .subHead button.subClose:hover {
+  background: var(--btn);
+  color: var(--on);
+}
+.adventure .subscene article.subBody {
+  padding: 1.2em 1.45em;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  max-width: 100%;
+  container-type: normal;
+  scrollbar-width: thin;
+}
+.adventure .subBody p:first-of-type {
+  margin-top: 0;
+}
+.adventure .subBody .choiceGrid:last-child {
+  margin-bottom: 0;
+}
+.adventure .subBody video.illustration {
+  max-height: 53dvh;
+}
+.adventure .subBody .illustration:not(audio) {
+  max-height: 55dvh;
+  object-fit: contain;
+}
+.adventure .subBody .miniFrame {
+  max-height: 60dvh;
+}
+.adventure .log[hidden] {
+  display: none;
+}
+@media (max-width: 680px) {
+  .adventure .subscene article.subBody {
+    padding: 1em;
+  }
+  .adventure .subHead {
+    padding: 0.65em 1em;
+  }
+  .adventure .subBody .choiceGrid {
+    grid-template-columns: repeat(min(2, var(--columns)), minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .adventure .subBody .choiceGrid {
+    grid-template-columns: 1fr;
+  }
+}
+.adventure .bagButton,
+.adventure article .bagEntry,
+.adventure .bagName {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 100%;
+  text-align: left;
+}
+.adventure .bagButton {
+  margin: 0.85em 0;
+  padding: 0.74em 0.85em;
+}
+.adventure .bagButton svg,
+.adventure .bagThumb svg {
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+}
+.adventure .bagCount,
+.adventure .bagAmount {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+}
+.adventure .bagCount {
+  padding: 0.2em 0.72em;
+  border-radius: 2em;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.adventure .inventoryWindow {
+  width: min(920px, 94vw);
+  min-width: 0;
+  max-width: 94vw;
+}
+.adventure .inventoryWindow .subBody {
+  background: var(--bg);
+  padding: 1em 1.15em;
+  font-size: clamp(14px, 0.9em, 22px);
+}
+.adventure .bagFilter {
+  display: flex;
+  gap: 0.6em;
+  flex-wrap: wrap;
+  margin-bottom: 1em;
+}
+.adventure .bagFilter :is(input, select) {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  padding: 0.6em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  flex: 1 1 8em;
+}
+.adventure .bagFilter input {
+  flex: 1.6 1 12em;
+}
+.adventure .bagGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: 1.1em;
+}
+.adventure .bagList,
+.adventure .bagDetail {
+  overflow-y: auto;
+  min-width: 0;
+  height: clamp(180px, 48dvh, 465px);
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  scroll-padding: 0.25em;
+}
+.adventure .bagList {
+  padding: 3px;
+}
+.adventure .bagDetail {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 1.2em;
+}
+.adventure article button.bagEntry {
+  margin: 0 0 0.38em;
+  background: transparent;
+  color: var(--fg);
+  padding: 0.62em;
+  line-height: 1.3;
+  border-radius: 9px;
+}
+.adventure article button.bagEntry:hover {
+  background: var(--soft);
+}
+.adventure article button.bagEntry[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--btn) 27%, var(--bg));
+  border-color: color-mix(in srgb, var(--btn) 75%, var(--fg));
+}
+.adventure .bagThumb {
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.adventure .bagThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.adventure .bagName .bagThumb {
+  width: 4em;
+  height: 4em;
+}
+.adventure .bagName strong {
+  font-size: 1.2em;
+  line-height: 1.24;
+}
+.adventure .bagPath {
+  margin-top: 0.72em;
+}
+.adventure .bagDetail p.bagDesc {
+  margin: 1em 0;
+  white-space: pre-wrap;
+}
+.adventure .bagDetail .log {
+  margin-top: 1em;
+}
+.adventure .bagDetail .useItem {
+  text-align: center;
+}
+@media (max-width: 620px) {
+  .adventure .bagGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55em;
+  }
+  .adventure .bagList {
+    height: auto;
+    max-height: 24dvh;
+  }
+  .adventure .bagDetail {
+    height: auto;
+    max-height: 41dvh;
+    padding: 0.8em;
+  }
+  .adventure .bagFilter input {
+    flex-basis: 100%;
+  }
+  .adventure .bagFilter {
+    margin-bottom: 0.5em;
+  }
+  .adventure .inventoryWindow article.subBody {
+    padding: 0.7em;
+  }
+  .adventure .bagName .bagThumb {
+    width: 2.7em;
+    height: 2.7em;
+  }
+}
+.adventure .playerField {
+  margin: 1em 0;
+  display: block;
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.4;
+}
+.adventure .playerField > span {
+  font-size: 0.93em;
+  font-weight: 600;
+}
+.adventure .playerField small {
+  display: inline-block;
+  margin-left: 0.6em;
+  opacity: 0.78;
+}
+.adventure .playerField :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.65em 0.8em;
+  font: inherit;
+  line-height: 1.45;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 0.4em;
+  resize: vertical;
+}
+.adventure .playerField :is(input, textarea, select):focus {
+  outline: 2px solid var(--btn);
+  outline-offset: 2px;
+}
+.adventure .playerField option {
+  color: var(--fg);
+  background: var(--bg);
+}
+.adventure .playerField ::placeholder {
+  color: var(--fg);
+  opacity: 0.55;
+}
+.adventure article .applyFields {
+  font-size: 0.94em;
+  margin-bottom: 1.35em;
+  width: auto;
+  min-width: min(100%, 10em);
+  max-width: 100%;
+  text-align: center;
+}
+
+
+:: Logic [script]
+(function(words){const tr=s=>Object.prototype.hasOwnProperty.call(words,s)?words[s]:s;(function player(P, rules) {
+  const R = rules(P);
+  document.documentElement.lang = P.language;
+  // Start a new run on opening the HTML. Explicit slot and disk saves stay intact.
+  SugarCube.session.delete('state');
+  Config.history.maxStates = 100;
+  let collapsed = window.innerWidth < 700,
+    panelScroll = 0,
+    rightScroll = 0,
+    rightClosed = !P.theme.rightOpen || innerWidth < 880;
+  const styles = new Map(P.styles.map((x) => [x.id, x]));
+  Config.saves.id = 'pereplet-' + P.ifid;
+  Config.saves.maxSlotSaves = 1;
+  Config.saves.maxAutoSaves = 0;
+  Config.passages.nobr = true;
+  const index = (a) => new Map(a.map((o) => [o.id, o])),
+    scenes = index(P.scenes),
+    actions = index(P.actions),
+    params = index(P.params);
+
+  const el = (tag, cls = '', text = '') => {
+    let e = document.createElement(tag);
+    e.className = cls;
+    e.textContent = text;
+    return e;
+  };
+  const resources = index(P.assets);
+  const image = (src) => {
+    let i = el('img');
+    i.src = resources.get(src).url;
+    i.alt = '';
+    return i;
+  };
+  // SugarCube takes a snapshot after :passageinit. Initialise before that snapshot.
+  $(document).on(':passageinit', () => {
+    if (!State.variables.rpg) {
+      try {
+        State.variables.rpg = R.initial();
+      } catch (e) {
+        State.variables.rpg = { startError: e.message };
+      }
+    }
+  });
+  Macro.add('rpgscene', {
+    handler() {
+      let s = State.variables.rpg,
+        scene = scenes.get(s.scene);
+      if (!scene) {
+        this.output.append(
+          el(
+            'p',
+            'notice',
+            s.startError
+              ? tr('Ошибка при входе. ') + s.startError
+              : tr('Сцена отсутствует в этой версии игры.')
+          )
+        );
+        let again = el('button', '', tr('Начать заново'));
+        again.onclick = () => location.reload();
+        this.output.append(again);
+        return;
+      }
+      const root = el('div', 'adventure'),
+        aside = el('aside', 'side'),
+        head = el('div', 'sideHead'),
+        panel = el('div', 'sideContent'),
+        right = el('aside', 'rightPanel'),
+        rightPanel = el('div', 'sideContent'),
+        foot = el('div', 'sideFoot'),
+        story = el('article'),
+        notice = el('div', 'notice');
+      this.output.append(root);
+      root.style.setProperty('--side', P.theme.sidebarWidth + 'px');
+      root.style.setProperty('--story', P.theme.storyWidth + 'px');
+      root.append(aside, story);
+      function paint(root, scene) {
+        const backdrop = scene.background || P.theme.background;
+        if (backdrop) {
+          const tint = 'color-mix(in srgb, var(--bg) ' + P.theme.shade + '%,transparent)';
+          root.style.backgroundImage =
+            'linear-gradient(' + tint + ',' + tint + '), url("' + resources.get(backdrop).url + '")';
+          root.classList.add('withBackdrop');
+        }
+      }
+      paint(root, scene);
+      root.style.setProperty('--right', P.theme.rightWidth + 'px');
+      right.setAttribute('aria-label', tr('Правая панель'));
+      aside.setAttribute('aria-label', tr('Левая панель'));
+      if (P.rightbar.length) {
+        right.append(rightPanel);
+        root.append(right);
+      }
+      aside.append(head, panel, foot);
+      notice.setAttribute('role', 'status');
+
+      const alertMsg = (x) => {
+        const target = (layers.at(-1)?.body || story).querySelector('.notice') || notice;
+        target.textContent = String(x);
+        if (target.isConnected) target.scrollIntoView({ block: 'nearest' });
+      };
+      function matches(g) {
+        try {
+          return R.test(g, s);
+        } catch (e) {
+          alertMsg(tr('Ошибка условия. ') + e.message);
+          return false;
+        }
+      }
+      function linkedButton(link, name, available, cls = '', style = '') {
+        let prepared;
+        try {
+          if (available) prepared = R.prepare(link, s);
+        } catch (e) {
+          alertMsg(e.message);
+        }
+        return button(name, () => act([prepared.call]), !!prepared?.ok, cls, style);
+      }
+      function button(name, fn, enabled = true, cls = '', style = '') {
+        const b = el('button', cls, name);
+        if (name) b.setAttribute('aria-label', name);
+        b.type = 'button';
+        b.disabled = !enabled;
+        const preset = styles.get(style || P.defaultStyle);
+        if (preset && !cls.includes('collapse') && cls !== 'subClose' && cls !== 'bagEntry') {
+          Object.assign(b.style, {
+            background: preset.bg,
+            color: preset.fg,
+            border: preset.border + 'px solid ' + preset.outline,
+            borderRadius: { square: '0px', round: '8px', soft: '16px', pill: '999px' }[preset.shape],
+            boxShadow: preset.shadow ? '0 3px ' + preset.shadow + 'px ' + preset.shade : 'none',
+          });
+        }
+        b.onclick = async () => {
+          if (!b.isConnected || (layers.length && !layers.at(-1).window.contains(b))) return;
+          try {
+            await fn();
+          } catch (e) {
+            alertMsg(e.message || e);
+          }
+        };
+        return b;
+      }
+      // Windows live only in this passage's DOM. SugarCube snapshots contain
+      // the effects of their actions but never a stack of open dialogs.
+      const layers = [];
+      function move(next) {
+        State.variables.rpg = next;
+        Engine.play('Scene_' + next.scene);
+      }
+      const values = (state) => JSON.stringify([state.p, state.i]);
+      function commitLocal(next, changed) {
+        // Keep history independent of later in-place edits to active variables.
+        const snapshot = JSON.parse(JSON.stringify(next));
+        // The active moment and the current history snapshot are distinct.
+        // Discard a future branch only when the player changed game data.
+        if (changed && State.activeIndex + 1 < State.size) {
+          const data = State.marshalForSave();
+          data.history.length = data.index + 1;
+          data.history[data.index].variables.rpg = snapshot;
+          State.unmarshalForSave(data);
+          forward.disabled = true;
+        } else {
+          State.current.variables.rpg = snapshot;
+          State.variables.rpg = next;
+        }
+        s = State.variables.rpg;
+      }
+      function releaseContent(container) {
+        for (const child of container.querySelectorAll('audio,video,.mini')) child.cleanup?.();
+      }
+      function drop() {
+        const layer = layers.pop();
+        if (layers.length) layers.at(-1).window.inert = false;
+        releaseContent(layer.body);
+        layer.window.close();
+        layer.window.remove();
+        root.classList.toggle('hasSubscene', !!layers.length);
+      }
+      function show(id, parentLog, source) {
+        const bag = id === '@inventory';
+        const child = bag ? { name: source?.name || tr('Инвентарь') } : scenes.get(id);
+        const wnd = el('dialog', 'subscene'),
+          titlebar = el('div', 'subHead'),
+          body = el('article', 'subBody');
+        const title = el('h2', '', child.name);
+        const close = button('×', () => act([], '', 'close'), true, 'subClose');
+        close.setAttribute('aria-label', tr('Закрыть подсцену'));
+        close.title = tr('Закрыть подсцену · Esc');
+        close.autofocus = true;
+        titlebar.append(title, close);
+        wnd.setAttribute('aria-label', child.name);
+        wnd.dataset.scene = id;
+        wnd.append(titlebar, body);
+        if (!bag && (child.background || P.theme.background)) paint(wnd, child);
+        wnd.oncancel = (e) => {
+          e.preventDefault();
+          if (wnd === layers.at(-1)?.window) close.click();
+        };
+        root.append(wnd);
+        root.classList.add('hasSubscene');
+        if (layers.length) layers.at(-1).window.inert = true;
+        layers.push({ id, window: wnd, body, stamp: values(s), parentLog });
+        if (bag) {
+          wnd.classList.add('inventoryWindow');
+          // A search input normally consumes Escape to clear the query.
+          // Always close just this layer, even inside the editor's preview dialog.
+          wnd.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || e.isComposing || wnd !== layers.at(-1)?.window) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) close.click();
+          });
+          layers.at(-1).refresh = inventoryUI(body, source?.cat ?? null);
+        } else draw(child, body, true);
+        wnd.showModal();
+      }
+      $(document).one(':passageinit', () => {
+        while (layers.length) drop();
+        releaseContent(root);
+      });
+      let storyStamp = values(s);
+      function updateBody() {
+        const top = layers.at(-1),
+          body = top?.body || story,
+          stamp = values(s);
+        if (top?.refresh) {
+          top.refresh();
+          return;
+        }
+        const same = stamp === (top ? top.stamp : storyStamp);
+        const offset = body.scrollTop;
+        if (same) {
+          body.querySelector(':scope > .notice').textContent = '';
+          const log = body.querySelector(':scope > .log');
+          log.textContent = s.log.join('\n');
+          log.hidden = !s.log.length;
+        } else {
+          const focus = document.activeElement;
+          const selected = focus?.classList.contains('choiceButton') ? focus.dataset.choice : null;
+          releaseContent(body);
+          body.replaceChildren();
+          draw(top ? scenes.get(top.id) : scene, body, !!top);
+          if (top) top.stamp = stamp;
+          else storyStamp = stamp;
+          if (selected)
+            body.querySelector('[data-choice="' + selected + '"]')?.focus({ preventScroll: true });
+          body.scrollTop = offset;
+        }
+      }
+      function act(calls, to = '', mode = 'story', score = null, source = null, fields = []) {
+        if (!root.isConnected) return;
+        const { next, ids, local } = R.route(
+          s,
+          layers.map((x) => x.id),
+          calls,
+          to,
+          mode,
+          score,
+          fields
+        );
+        if (!local) return move(next);
+        const parentLog = s.log;
+        if (ids.length < layers.length && !next.log.length) next.log = layers[ids.length].parentLog;
+        const changed = values(s) !== values(next);
+        commitLocal(next, changed);
+        if (changed) {
+          for (const [target, list] of [
+            [panel, P.sidebar],
+            [rightPanel, P.rightbar],
+          ]) {
+            const pos = target.scrollTop;
+            releaseContent(target);
+            target.replaceChildren();
+            sidebar(target, list);
+            target.scrollTop = pos;
+          }
+        }
+        if (ids.length > layers.length) show(ids.at(-1), parentLog, source);
+        else {
+          while (layers.length > ids.length) drop();
+          updateBody();
+        }
+      }
+      function resume() {
+        // Preserve everything earned on the page, but skip the origin's enter list.
+        const next = R.turn(s, [], s.origin, null, true);
+        delete next.origin;
+        move(next);
+      }
+      const back = button(tr('Назад'), () => Engine.backward(), State.activeIndex > 0, 'back');
+      const forward = button(
+        tr('Вперёд'),
+        () => Engine.forward(),
+        State.activeIndex + 1 < State.size,
+        'forward'
+      );
+      const collapse = button(
+        '',
+        () => {
+          collapsed = !collapsed;
+          if (!collapsed && innerWidth < 880) rightClosed = true;
+          layout();
+        },
+        true,
+        'collapse'
+      );
+      const toggleRight = button(
+        '',
+        () => {
+          rightClosed = !rightClosed;
+          if (!rightClosed && innerWidth < 880) collapsed = true;
+          layout();
+        },
+        true,
+        'collapseRight'
+      );
+      if (P.rightbar.length) root.append(toggleRight);
+      function layout() {
+        const closed = rightClosed || !P.rightbar.length;
+        root.classList.toggle('rightClosed', closed);
+        right.inert = closed;
+        toggleRight.textContent = closed ? '‹' : '›';
+        toggleRight.title = closed ? tr('Развернуть правую панель') : tr('Свернуть правую панель');
+        toggleRight.setAttribute('aria-label', toggleRight.title);
+        toggleRight.setAttribute('aria-expanded', String(!closed));
+        root.classList.toggle('collapsed', collapsed);
+        collapse.textContent = collapsed ? '›' : '‹';
+        collapse.setAttribute('aria-expanded', String(!collapsed));
+        collapse.title = collapsed ? tr('Развернуть панель') : tr('Свернуть панель');
+        collapse.setAttribute('aria-label', collapse.title);
+        aside.inert = collapsed;
+      }
+      root.append(collapse);
+      layout();
+      function resize() {
+        if (innerWidth < 880 && !collapsed && !rightClosed && P.rightbar.length) {
+          rightClosed = true;
+          layout();
+        }
+      }
+      window.addEventListener('resize', resize);
+      $(document).one(':passageinit', () => window.removeEventListener('resize', resize));
+      const historyButtons = el('div', 'history');
+      historyButtons.append(back, forward);
+      head.append(historyButtons, el('strong', 'gameTitle', P.title));
+      const dialog = el('dialog', 'saveMenu');
+      const status = el('div', 'saveStatus');
+      const file = el('input');
+      file.type = 'file';
+      file.hidden = true;
+      file.accept = '.save';
+      file.onchange = async (e) => {
+        try {
+          if (file.files.length) {
+            await Save.disk.load(e);
+            dialog.close();
+            Engine.show();
+          }
+        } catch (err) {
+          status.textContent = tr('Не удалось открыть сохранение. ') + err.message;
+        } finally {
+          file.value = '';
+        }
+      };
+      const local = Save.browser.slot.isEnabled();
+      const loadBtn = button(tr('Загрузить'), async () => {
+        try {
+          await Save.browser.slot.load(0);
+          dialog.close();
+          Engine.show();
+        } catch (e) {
+          status.textContent = tr('Не удалось загрузить игру. ') + e.message;
+        }
+      });
+      function slot() {
+        const saved = local ? Save.browser.slot.get(0) : null;
+        loadBtn.disabled = !saved;
+        status.textContent = !local
+          ? tr('Для сохранения используйте файл.')
+          : saved
+            ? saved.desc +
+              ' · ' +
+              new Date(saved.date).toLocaleString(P.language === 'en' ? 'en-GB' : 'ru-RU')
+            : tr('Пока нет сохранения в браузере.');
+      }
+      const saveBtn = button(
+        tr('Сохранить'),
+        () => {
+          try {
+            Save.browser.slot.save(0, scene.name);
+            slot();
+            dialog.close();
+            alertMsg(tr('Игра сохранена в браузере.'));
+          } catch (e) {
+            status.textContent = tr('Ошибка сохранения. ') + e.message;
+          }
+        },
+        local
+      );
+      dialog.append(
+        el('h2', '', tr('Сохранения')),
+        status,
+        saveBtn,
+        loadBtn,
+        button(tr('В файл'), () => Save.disk.save('Progress')),
+        button(tr('Из файла'), () => file.click()),
+        file,
+        button(tr('Закрыть'), () => dialog.close(), true, 'closeSave')
+      );
+      root.append(dialog);
+      foot.append(
+        button(tr('Сохранения'), () => {
+          slot();
+          dialog.showModal();
+        }),
+        button(tr('Заново'), () => {
+          if (!confirm(tr('Начать игру заново?'))) return;
+          const initial = R.initial();
+          State.reset();
+          panelScroll = rightScroll = 0;
+          move(initial);
+        })
+      );
+      function minigame(b, a) {
+        const box = el('div', 'mini');
+        let disposed = true;
+        function start() {
+          if (!root.isConnected || !box.isConnected) return;
+          const frame = el('iframe', 'miniFrame');
+          frame.title = b.label;
+          frame.height = b.height;
+          frame.setAttribute('sandbox', 'allow-scripts');
+          frame.setAttribute('referrerpolicy', 'no-referrer');
+          const prefix =
+            "<meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'\">" +
+            '<script>window.Pereplet=Object.freeze({finish:function(result,score=0){parent.postMessage({type:"pereplet-result",result,score},"*")}});<\/script>';
+          frame.srcdoc =
+            prefix + (a.mime === 'text/html' ? a.source : '<body><script>' + a.source + '<\/script>');
+          disposed = false;
+          function stop() {
+            disposed = true;
+            window.removeEventListener('message', receive);
+            box.cleanup = null;
+            frame.remove();
+            box.replaceChildren(launch);
+          }
+          function receive(e) {
+            if (
+              disposed ||
+              !box.isConnected ||
+              e.source !== frame.contentWindow ||
+              (layers.length && !layers.at(-1).body.contains(box))
+            )
+              return;
+            const x = e.data;
+            if (
+              x?.type !== 'pereplet-result' ||
+              !['win', 'lose'].includes(x.result) ||
+              !Number.isFinite(x.score)
+            )
+              return;
+            stop();
+            try {
+              act(
+                b[x.result],
+                b[x.result + 'To'],
+                b[x.result + 'Mode'] || 'story',
+                b.score ? { id: b.score, value: x.score } : null
+              );
+            } catch (err) {
+              alertMsg(err.message);
+            }
+          }
+          window.addEventListener('message', receive);
+          box.cleanup = stop;
+          box.replaceChildren(frame, button(tr('Закрыть без результата'), stop, true, 'resume'));
+        }
+        const launch = button(b.label, start, true, 'launch');
+        box.append(launch);
+        return box;
+      }
+      function media(b) {
+        const a = resources.get(b.src);
+        if (b.kind === 'game') return minigame(b, a);
+        const av = ['audio', 'video'].includes(b.kind);
+        const node = av ? el(b.kind) : image(b.src);
+        node.className = 'illustration ' + b.align;
+        node.style.width = b.size === 'auto' ? 'auto' : b.size + '%';
+        node.setAttribute('aria-label', a.name);
+        node.onerror = () => {
+          node.replaceWith(
+            el(
+              'small',
+              'notice',
+              tr('Не удалось открыть «') + a.name + tr('». Проверьте файл и формат.')
+            )
+          );
+        };
+        if (av) {
+          node.controls = b.controls;
+          node.autoplay = b.autoplay;
+          node.muted = b.muted;
+          node.defaultMuted = b.muted;
+          node.loop = b.loop;
+          node.playsInline = true;
+          node.preload = 'metadata';
+          node.src = a.url;
+          node.cleanup = () => node.pause();
+        }
+        return node;
+      }
+      function bagIcon() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.innerHTML =
+          '<path d="M9 5V4a2 2 0 012-2h2a2 2 0 012 2v1M8 5h8a4 4 0 014 4v10a2 2 0 01-2 2H6a2 2 0 01-2-2V9a4 4 0 014-4ZM8 21v-6a2 2 0 012-2h4a2 2 0 012 2v6M9 9h6M12 13v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
+        return svg;
+      }
+      function inventoryUI(body, category) {
+        const filter = el('div', 'bagFilter'),
+          search = el('input'),
+          cats = el('select'),
+          sort = el('select'),
+          grid = el('div', 'bagGrid'),
+          list = el('div', 'bagList'),
+          detail = el('div', 'bagDetail'),
+          notice = el('div', 'notice'),
+          log = el('div', 'log');
+        let selected = '',
+          owned = [],
+          filtered = [];
+        const entries = new Map();
+        search.type = 'search';
+        search.placeholder = tr('Найти предмет…');
+        search.setAttribute('aria-label', tr('Поиск по инвентарю'));
+        cats.setAttribute('aria-label', tr('Категория'));
+        sort.setAttribute('aria-label', tr('Сортировка'));
+        sort.append(
+          new Option(tr('По порядку'), 'order'),
+          new Option(tr('По названию'), 'name'),
+          new Option(tr('По количеству'), 'qty')
+        );
+        filter.append(search);
+        if (category === null) filter.append(cats);
+        filter.append(sort);
+        grid.append(list, detail);
+        body.append(notice, filter, grid);
+        log.setAttribute('role', 'status');
+        notice.setAttribute('role', 'alert');
+        const icon = (i) => {
+          const box = el('span', 'bagThumb');
+          if (i.image) {
+            const pic = image(i.image);
+            pic.loading = 'lazy';
+            box.append(pic);
+          } else box.append(bagIcon());
+          return box;
+        };
+        function describe() {
+          const item = filtered.find((i) => i.id === selected);
+          detail.replaceChildren();
+          if (item) {
+            const title = el('div', 'bagName');
+            title.append(
+              icon(item),
+              el('strong', '', item.name),
+              el('b', 'bagCount', '× ' + s.i[item.id])
+            );
+            detail.append(title);
+            if (item.cat) detail.append(el('small', 'bagPath', item.cat));
+            detail.append(el('p', 'bagDesc', item.desc));
+            const links = el('div', 'bagActions');
+            for (const link of item.links) {
+              const a = actions.get(link.id);
+              const use = linkedButton(link, link.name || a.name, matches(link.when), 'useItem');
+              links.append(use);
+            }
+            if (links.childElementCount) detail.append(links);
+            else detail.append(el('small', '', tr('Нет действий')));
+          } else
+            detail.append(
+              el('p', 'bagEmpty', owned.length ? tr('Ничего не найдено') : tr('Инвентарь пуст'))
+            );
+          detail.append(log);
+          detail.scrollTop = 0;
+        }
+        function filterItems(reset = false) {
+          const scroll = reset ? 0 : list.scrollTop,
+            query = search.value.trim().toLowerCase();
+          filtered = owned.filter(
+            (i) =>
+              (category !== null || !cats.value || cats.value === ':' + i.cat) &&
+              (!query || [i.name, i.desc, i.cat].join(' ').toLowerCase().includes(query))
+          );
+          if (sort.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name, P.language));
+          if (sort.value === 'qty') filtered.sort((a, b) => s.i[b.id] - s.i[a.id]);
+          if (!filtered.some((i) => i.id === selected)) selected = filtered[0]?.id || '';
+          if (reset) selected = filtered[0]?.id || '';
+          list.replaceChildren();
+          const batch = document.createDocumentFragment();
+          for (const i of filtered) {
+            let entry = entries.get(i.id);
+            if (!entry) {
+              entry = button(
+                i.name,
+                () => {
+                  selected = i.id;
+                  list.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
+                  entry.setAttribute('aria-pressed', 'true');
+                  describe();
+                },
+                true,
+                'bagEntry'
+              );
+              entry.replaceChildren(icon(i), el('span', '', i.name), el('b', 'bagAmount'));
+              entries.set(i.id, entry);
+            }
+            entry.setAttribute('aria-pressed', String(i.id === selected));
+            entry.lastElementChild.textContent = '× ' + s.i[i.id];
+            batch.append(entry);
+          }
+          list.append(batch);
+          list.scrollTop = scroll;
+          describe();
+        }
+        function refresh() {
+          owned = P.items.filter((i) => s.i[i.id] > 0 && (category === null || category === i.cat));
+          const prev = cats.value;
+          cats.replaceChildren(new Option(tr('Все категории'), ''));
+          for (const cat of new Set(owned.map((i) => i.cat)))
+            cats.append(new Option(cat || tr('Без категории'), ':' + cat));
+          if ([...cats.options].some((o) => o.value === prev)) cats.value = prev;
+          log.textContent = s.log.join('\n');
+          log.hidden = !s.log.length;
+          notice.textContent = '';
+          filterItems();
+        }
+        search.oninput = cats.onchange = sort.onchange = () => filterItems(true);
+        refresh();
+        return refresh;
+      }
+
+      function sidebar(panel, blocks) {
+        function parameter(p, b = {}) {
+          const row = el('div', 'stat'),
+            v = s.p[p.id],
+            max = p.max ? R.expr(p.max, s) : 100,
+            min = p.min ? R.expr(p.min, s) : 0;
+          row.title = p.desc;
+          row.append(
+            el('span', '', p.system ? tr(p.name) : p.name),
+            el('b', '', R.fmt('⟦' + p.id + '⟧', s) + (b.view === 'bar' && p.max ? ' / ' + max : ''))
+          );
+          if (b.view === 'points') {
+            const count = Math.max(0, Math.floor(v / b.step)),
+              label = row.querySelector('b');
+            label.textContent =
+              count > 0
+                ? b.symbol.repeat(Math.min(count, 100)) + (count > 100 ? '… × ' + count : '')
+                : '0';
+            label.className = 'points';
+            label.style.color = b.color;
+            label.title = String(v);
+            label.setAttribute('aria-label', String(v));
+          }
+          panel.append(row);
+          if (b.view === 'bar') {
+            const bar = el('div', 'bar'),
+              fill = el('div');
+            fill.style.background = b.color;
+            fill.style.width =
+              (max > min ? Math.max(0, Math.min(100, (100 * (v - min)) / (max - min))) : 0) + '%';
+            bar.append(fill);
+            panel.append(bar);
+          }
+        }
+        function item(i) {
+          const box = el('section');
+          if (i.image) box.append(image(i.image));
+          box.append(el('b', '', i.name + ' × ' + s.i[i.id]), el('small', '', i.desc));
+          for (const link of i.links) {
+            const a = actions.get(link.id);
+            box.append(linkedButton(link, link.name || a.name, matches(link.when)));
+          }
+          panel.append(box);
+        }
+        function collection(b) {
+          const inventory = b.kind === 'inventory';
+          if (!inventory && b.manual) {
+            if (!b.rows.length) return;
+            if (b.name) panel.append(el('h2', '', b.name));
+            let last;
+            for (const r of b.rows) {
+              const x = params.get(r.id);
+              if (x.cat && x.cat !== last && b.cat === null) panel.append(el('h4', '', x.cat));
+              last = x.cat;
+              parameter(x, r);
+            }
+            return;
+          }
+          let list = inventory
+            ? P.items.filter((i) => s.i[i.id] > 0)
+            : P.params.filter((p) => !p.system).sort((a, b) => a.order - b.order);
+          const cats = new Map();
+          for (const x of list) {
+            if (b.cat !== null && b.cat !== x.cat) continue;
+            if (!cats.has(x.cat)) cats.set(x.cat, []);
+            cats.get(x.cat).push(x);
+          }
+          if (!inventory && !cats.size) return;
+          if (b.name) panel.append(el('h2', '', b.name));
+          if (inventory && !cats.size) panel.append(el('small', '', tr('Пусто')));
+          for (const [cat, entries] of cats) {
+            if (cat && b.cat === null) panel.append(el('h4', '', cat));
+            entries.forEach(inventory ? item : (p) => parameter(p));
+          }
+        }
+        for (const b of blocks) {
+          if (!matches(b.when)) continue;
+          switch (b.kind) {
+            case 'text':
+              panel.append(el('p', '', R.fmt(b.text, s)));
+              break;
+            case 'image':
+            case 'animation':
+            case 'video':
+            case 'audio':
+              panel.append(media(b));
+              break;
+            case 'heading':
+              panel.append(el('h2', '', b.name));
+              break;
+            case 'separator':
+              panel.append(el('hr'));
+              break;
+            case 'param':
+              parameter(params.get(b.id), b);
+              break;
+            case 'group':
+            case 'inventory':
+              if (b.kind === 'inventory' && b.display === 'window') {
+                const count = P.items.filter(
+                  (i) => s.i[i.id] > 0 && (b.cat === null || b.cat === i.cat)
+                ).length;
+                const open = button(
+                  b.name || tr('Инвентарь'),
+                  () => act([], '', 'inventory', null, b),
+                  true,
+                  'bagButton',
+                  b.style
+                );
+                const label = el('span', '', open.textContent);
+                open.replaceChildren(bagIcon(), label, el('b', 'bagCount', String(count)));
+                panel.append(open);
+              } else collection(b);
+              break;
+            case 'action':
+              panel.append(linkedButton(b, b.name, matches(b.enabled), 'sideAction', b.style));
+              break;
+            case 'scene':
+              panel.append(
+                button(
+                  b.name,
+                  () => act([], b.id, b.mode),
+                  matches(b.enabled) && !(b.mode === 'page' && s.scene === b.id),
+                  'sideAction',
+                  b.style
+                )
+              );
+              break;
+          }
+        }
+      }
+      sidebar(panel, P.sidebar);
+      sidebar(rightPanel, P.rightbar);
+      rightPanel.onscroll = () => {
+        if (rightPanel.isConnected && !rightClosed) rightScroll = rightPanel.scrollTop;
+      };
+      panel.onscroll = () => {
+        if (panel.isConnected && !collapsed) panelScroll = panel.scrollTop;
+      };
+      $(document).one(':passagedisplay', () => {
+        panel.scrollTop = panelScroll;
+        rightPanel.scrollTop = rightScroll;
+      });
+      draw(scene, story, false);
+      function playerField(b, inputs) {
+        const p = params.get(b.id),
+          number = p.type === 'number',
+          flag = p.type === 'boolean';
+        const field = el('label', 'playerField');
+        const title = b.label || p.name;
+        field.append(el('span', '', title + (b.required && p.type === 'string' ? ' *' : '')));
+        const control = el(flag ? 'select' : !number && b.multiline ? 'textarea' : 'input');
+        control.dataset.param = b.id;
+        if (flag) {
+          control.append(new Option(tr('Да'), 'true'), new Option(tr('Нет'), 'false'));
+        } else if (number) {
+          control.type = 'number';
+          control.step = b.integer ? '1' : 'any';
+          control.required = true;
+          const bounds = [p.min, p.max].map((e, j) => (e ? R.expr(e, s) : j ? '∞' : '−∞'));
+          if (p.min || p.max) field.append(el('small', '', bounds.join(' … ')));
+        } else {
+          control.placeholder = b.placeholder;
+          control.maxLength = b.maxLength;
+          control.required = b.required;
+          if (b.multiline) control.rows = 3;
+        }
+        control.value = String(s.p[b.id]);
+        field.append(control);
+        inputs.push(() => {
+          const value = flag ? control.value === 'true' : number ? control.valueAsNumber : control.value;
+          if (number && b.integer && !Number.isInteger(value)) {
+            control.focus();
+            throw Error(tr('Введите целое число') + ' · ' + title);
+          }
+          if (
+            !control.checkValidity() ||
+            (p.type === 'string' && ((b.required && !value.trim()) || value.length > b.maxLength))
+          ) {
+            control.focus();
+            throw Error(tr('Проверьте поле') + ' · ' + title);
+          }
+          return { id: p.id, value, required: b.required, maxLength: b.maxLength };
+        });
+        return field;
+      }
+      function draw(scene, story, modal) {
+        const inputs = [];
+        const readFields = () => inputs.map((read) => read());
+        story.append(modal ? el('div', 'notice') : notice);
+        if (!modal && s.origin) story.append(button(tr('Вернуться к сюжету'), resume, true, 'resume'));
+        // Retain the leading illustration(s) above the heading in migrated stories.
+        let heading = modal;
+        for (const b of scene.blocks) {
+          if (!matches(b.when)) continue;
+          if (!heading && !['image', 'animation'].includes(b.kind)) {
+            story.append(el('h1', '', scene.name));
+            heading = true;
+          }
+          story.append(
+            b.kind === 'input'
+              ? playerField(b, inputs)
+              : b.kind !== 'text'
+                ? media(b)
+                : el('p', '', R.fmt(b.text, s))
+          );
+        }
+        if (!heading) story.append(el('h1', '', scene.name));
+        if (inputs.length) {
+          const apply = button(
+            tr('Применить'),
+            () => {
+              const fields = readFields();
+              if (fields.every((f) => s.p[f.id] === f.value))
+                return alertMsg(tr('Значения не изменились'));
+              act([], '', 'stay', null, null, fields);
+            },
+            true,
+            'applyFields'
+          );
+          story.append(apply);
+        }
+        const log = el('div', 'log', s.log.join('\n'));
+        log.hidden = !s.log.length;
+        log.setAttribute('role', 'status');
+        story.append(log);
+        for (const group of [{ id: '' }, ...scene.groups]) {
+          if (group.when && !matches(group.when)) continue;
+          const grid = el('div', 'choiceGrid');
+          const columns = group.columns || scene.columns;
+          grid.style.setProperty('--columns', columns);
+          grid.dataset.columns = columns;
+          for (const [idx, c] of scene.choices.entries()) {
+            if (!modal && ['close', 'closeAll'].includes(c.mode)) continue;
+            if (c.group !== group.id || !matches(c.visible)) continue;
+            const ok = matches(c.enabled);
+            grid.append(
+              button(
+                (ok ? '' : '🔒 ') + c.name,
+                () => act(c.calls, c.to, c.mode, null, null, c.submit === false ? [] : readFields()),
+                ok,
+                'choiceButton',
+                c.style || group.style
+              )
+            );
+            grid.lastElementChild.dataset.choice = String(idx);
+          }
+          if (!grid.childElementCount) continue;
+          if (group.name) story.append(el('h2', 'choiceHeading', group.name));
+          story.append(grid);
+        }
+      }
+    },
+  });
+})({"version":7,"assets":[],"language":"en","sidebar":[{"kind":"param","id":"stamina","view":"bar","color":"#51c7a6","symbol":"★","step":1,"when":{"kind":"group","mode":"all","not":false,"children":[]}},{"kind":"param","id":"hits","view":"value","color":"#51c7a6","symbol":"★","step":1,"when":{"kind":"group","mode":"all","not":false,"children":[]}},{"kind":"param","id":"count","view":"value","color":"#51c7a6","symbol":"★","step":1,"when":{"kind":"group","mode":"all","not":false,"children":[]}},{"kind":"action","id":"rest","name":"Catch your breath","when":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]}}],"ifid":"60D8A3CD-E831-45D4-B4B8-41A8646A54C7","title":"Training yard","theme":{"bg":"#121520","fg":"#eeeefa","btn":"#6752b4","size":18,"sidebarWidth":310,"storyWidth":840,"rightWidth":280,"rightOpen":false,"background":"","shade":55},"start":"yard","params":[{"id":"stamina","name":"Stamina","desc":"","cat":"","type":"number","initial":30,"min":{"kind":"val","v":0},"max":{"kind":"val","v":30},"order":0},{"id":"hero","name":"Name","desc":"","cat":"","type":"string","initial":"Ranger","min":null,"max":null,"order":0},{"id":"hits","name":"Hits","desc":"","cat":"","type":"number","initial":0,"min":null,"max":null,"order":0},{"id":"count","name":"Hits per combo","desc":"","cat":"","type":"number","initial":3,"min":{"kind":"val","v":1},"max":{"kind":"val","v":6},"order":0},{"id":"verbose","name":"Detailed log","desc":"","cat":"","type":"boolean","initial":true,"min":null,"max":null,"order":0},{"id":"sys_current","name":"Сцена","desc":"Название открытой сцены. Обновляется до действий входа.","cat":"Системные","type":"string","initial":"","min":null,"max":null,"order":0,"system":"current"},{"id":"sys_previous","name":"Предыдущая сцена","desc":"Название покинутой сцены. В начале игры строка пустая.","cat":"Системные","type":"string","initial":"","min":null,"max":null,"order":0,"system":"previous"},{"id":"sys_subscene","name":"Предыдущая подсцена","desc":"Окно, из которого выполнен переход в текущую сюжетную сцену. При переходе без подсцены значение пустое.","cat":"Системные","type":"string","initial":"","min":null,"max":null,"order":0,"system":"subscene"}],"items":[],"actions":[{"id":"spend","cat":"","name":"Spend stamina","desc":"One strike. The button passes its cost, move name and whether to display a message.","when":{"kind":"group","mode":"all","not":false,"children":[{"kind":"rule","left":{"kind":"ref","id":"stamina"},"op":"ge","right":{"kind":"arg","id":"cost"}}]},"inputs":[{"id":"cost","name":"Cost","initial":5,"type":"number"},{"id":"move","name":"Move","initial":"Strike","type":"string"},{"id":"show","name":"Show cost","initial":true,"type":"boolean"}],"ops":[{"kind":"param","id":"stamina","mode":"sub","value":{"kind":"arg","id":"cost"}},{"kind":"param","id":"hits","mode":"add","value":{"kind":"val","v":1}},{"kind":"if","when":{"kind":"group","mode":"all","not":false,"children":[{"kind":"rule","left":{"kind":"arg","id":"show"},"op":"eq","right":{"kind":"val","v":true}}]},"yes":[{"kind":"say","text":"⟦hero⟧ · ⟦@move⟧. Cost — ⟦@cost⟧. Remaining — ⟦stamina⟧."}],"no":[]}]},{"id":"combo","cat":"","name":"Combo","desc":"Check the cost of the entire combo first. Each iteration calls the single strike action.","when":{"kind":"group","mode":"all","not":false,"children":[{"kind":"rule","left":{"kind":"ref","id":"stamina"},"op":"ge","right":{"kind":"calc","op":"mul","a":{"kind":"arg","id":"times"},"b":{"kind":"arg","id":"unit"}}}]},"inputs":[{"id":"times","name":"Repetitions","initial":3,"type":"number"},{"id":"unit","name":"Cost per hit","initial":5,"type":"number"}],"ops":[{"kind":"repeat","count":{"kind":"arg","id":"times"},"ops":[{"kind":"call","id":"spend","args":{"cost":{"kind":"arg","id":"unit"},"move":{"kind":"val","v":"Combo strike"},"show":{"kind":"ref","id":"verbose"}}}]}]},{"id":"rest","cat":"","name":"Catch your breath","desc":"","when":{"kind":"group","mode":"all","not":false,"children":[]},"inputs":[],"ops":[{"kind":"param","id":"stamina","mode":"set","value":{"kind":"val","v":30}}]}],"scenes":[{"id":"yard","name":"At the practice dummy","x":0,"y":0,"blocks":[{"kind":"text","text":"⟦hero⟧, this is your practice dummy. Light and heavy strikes call the same action with different costs.","when":{"kind":"group","mode":"all","not":false,"children":[]}},{"kind":"text","text":"Your combo has ⟦count⟧ hits at 5 stamina each. Change your name and combo length in training settings.","when":{"kind":"group","mode":"all","not":false,"children":[]}}],"enter":[],"exit":[],"background":"","columns":1,"groups":[],"choices":[{"name":"Light strike · −5","to":"","calls":[{"id":"spend","required":true,"args":{"cost":{"kind":"val","v":5},"move":{"kind":"val","v":"Light strike"},"show":{"kind":"ref","id":"verbose"}}}],"group":"","style":"","visible":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]}},{"name":"Heavy strike · −12","to":"","calls":[{"id":"spend","required":true,"args":{"cost":{"kind":"val","v":12},"move":{"kind":"val","v":"Heavy strike"},"show":{"kind":"ref","id":"verbose"}}}],"group":"","style":"","visible":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]}},{"name":"Perform combo","to":"","calls":[{"id":"combo","required":true,"args":{"times":{"kind":"ref","id":"count"},"unit":{"kind":"val","v":5}}}],"group":"","style":"","visible":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]}},{"name":"Training settings","to":"setup","calls":[],"group":"","style":"","visible":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]},"mode":"modal"}]},{"id":"setup","name":"Training setup","x":340,"y":0,"blocks":[{"kind":"input","id":"hero","label":"What is your name?","placeholder":"","maxLength":32,"integer":false,"multiline":false,"required":true,"when":{"kind":"group","mode":"all","not":false,"children":[]}},{"kind":"input","id":"count","label":"","placeholder":"","maxLength":32,"integer":true,"multiline":false,"required":false,"when":{"kind":"group","mode":"all","not":false,"children":[]}},{"kind":"input","id":"verbose","label":"","placeholder":"","maxLength":32,"integer":false,"multiline":false,"required":false,"when":{"kind":"group","mode":"all","not":false,"children":[]}}],"enter":[],"exit":[],"background":"","columns":1,"groups":[],"choices":[{"name":"Accept and return","to":"","calls":[],"group":"","style":"","visible":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]},"mode":"close"},{"name":"Discard input","to":"","calls":[],"group":"","style":"","visible":{"kind":"group","mode":"all","not":false,"children":[]},"enabled":{"kind":"group","mode":"all","not":false,"children":[]},"mode":"close","submit":false}]}],"rightbar":[],"styles":[],"defaultStyle":""},function rules(P, random = Math.random) {
+  const index = (a) => new Map(a.map((x) => [x.id, x]));
+  const params = index(P.params),
+    actions = index(P.actions),
+    scenes = index(P.scenes),
+    items = index(P.items);
+  const current = P.params.find((x) => x.system === 'current'),
+    previous = P.params.find((x) => x.system === 'previous'),
+    subscene = P.params.find((x) => x.system === 'subscene');
+  const fail = (m) => {
+    throw Error(m);
+  };
+  const finite = (x) => (Number.isFinite(x) ? x : fail(tr('Ожидалось конечное число')));
+  function expr(e, s, args) {
+    if (e.kind === 'arg') {
+      if (!args?.has(e.id)) fail(tr('Не найден аргумент действия'));
+      return args.get(e.id);
+    }
+    if (e.kind === 'scene') return scenes.get(e.id)?.name ?? fail(tr('Нет сцены'));
+    if (e.kind === 'val') return e.v;
+    if (e.kind === 'ref') return params.has(e.id) ? s.p[e.id] : fail(tr('Нет параметра'));
+    if (e.kind === 'qty') return items.has(e.id) ? s.i[e.id] : fail(tr('Нет предмета'));
+    let a = finite(expr(e.a, s, args)),
+      b = finite(expr(e.b, s, args));
+    if (e.kind === 'random') {
+      let l = Math.ceil(Math.min(a, b)),
+        h = Math.floor(Math.max(a, b));
+      if (l > h || !Number.isSafeInteger(h - l)) fail(tr('Проверьте диапазон случайных целых чисел'));
+      return finite(l + Math.floor(random() * (h - l + 1)));
+    }
+    if (e.op === 'div' && b === 0) fail(tr('Деление на ноль'));
+    return finite({ add: () => a + b, sub: () => a - b, mul: () => a * b, div: () => a / b }[e.op]());
+  }
+  function test(g, s, args) {
+    if (g.kind === 'group') {
+      let ok =
+        !g.children.length || g.children[g.mode === 'all' ? 'every' : 'some']((x) => test(x, s, args));
+      return g.not ? !ok : ok;
+    }
+    const key = g.left.kind === 'ref' && params.get(g.left.id)?.system;
+    if (key && g.right?.kind === 'scene') {
+      const id = key === 'current' ? s.scene : key === 'subscene' ? s.previousSubscene : s.previous;
+      return g.op === 'eq' ? id === g.right.id : id !== g.right.id;
+    }
+    const a = expr(g.left, s, args);
+    if (g.op === 'has') return a > 0;
+    const b = expr(g.right, s, args);
+    return { eq: a === b, ne: a !== b, gt: a > b, lt: a < b, ge: a >= b, le: a <= b }[g.op];
+  }
+  // Sort bounds so changing a resource cap propagates to every dependent.
+  const order = [],
+    seen = new Set(),
+    active = new Set();
+  function visit(p) {
+    if (!p) fail(tr('Не найдена граница параметра'));
+    if (active.has(p)) fail(tr('Цикл границ у «') + p.name + '»');
+    if (seen.has(p)) return;
+    active.add(p);
+    for (let e of [p.min, p.max]) if (e?.kind === 'ref') visit(params.get(e.id));
+    active.delete(p);
+    seen.add(p);
+    order.push(p);
+  }
+  P.params.filter((p) => p.type === 'number').forEach(visit);
+  function clamp(s) {
+    for (let p of order) {
+      let lo = p.min ? finite(expr(p.min, s)) : -Infinity,
+        hi = p.max ? finite(expr(p.max, s)) : Infinity;
+      if (lo > hi) fail(tr('Минимум выше максимума у «') + p.name + '»');
+      s.p[p.id] = Math.min(hi, Math.max(lo, finite(s.p[p.id])));
+    }
+  }
+  const fmt = (t, s, args) =>
+    t.replace(/⟦([^⟧]*)⟧/g, (_, id) => {
+      let v = id.startsWith('@') ? args?.get(id.slice(1)) : s.p[id];
+      return typeof v === 'boolean' ? (v ? tr('Да') : tr('Нет')) : String(v ?? '—');
+    });
+  // Bind by value once, in the caller's scope. Each invocation owns its own frame.
+  function bindCall(call, s, parent) {
+    const id = typeof call === 'string' ? call : call.id,
+      a = actions.get(id);
+    if (!a) fail(tr('Действие не найдено'));
+    const args = new Map();
+    for (const input of a.inputs || []) {
+      const e = call.args?.[input.id];
+      const v = e === undefined ? input.initial : expr(e, s, parent);
+      if (typeof v !== input.type) fail(tr('Несовместимые типы'));
+      if (input.type === 'number') finite(v);
+      args.set(input.id, v);
+    }
+    return { a, args };
+  }
+  // Freeze rolled argument values for buttons that check the action before use.
+  function prepare(call, s) {
+    const { a, args } = bindCall(call, s);
+    return {
+      ok: test(a.when, s, args),
+      call: { id: a.id, args: Object.fromEntries([...args].map(([id, v]) => [id, { kind: 'val', v }])) },
+    };
+  }
+  function applyFields(s, fields) {
+    const seen = new Set();
+    for (const { id, value, required, maxLength } of fields) {
+      const p = params.get(id);
+      if (!p || p.system || typeof value !== p.type) fail(tr('Недопустимое поле ввода'));
+      if (seen.has(id)) fail(tr('Несколько полей меняют один параметр') + ' · ' + p.name);
+      seen.add(id);
+      if (p.type === 'number') finite(value);
+      if (p.type === 'string' && ((required && !value.trim()) || value.length > maxLength))
+        fail(tr('Проверьте поле') + ' · ' + p.name);
+      s.p[id] = value;
+    }
+    if (fields.length) {
+      clamp(s);
+      for (const { id, value } of fields)
+        if (value !== s.p[id]) {
+          const p = params.get(id);
+          const lo = p.min ? expr(p.min, s) : '−∞',
+            hi = p.max ? expr(p.max, s) : '∞';
+          fail(p.name + ' · ' + tr('Допустимый диапазон') + ' ' + lo + ' … ' + hi);
+        }
+    }
+  }
+  function turn(prev, calls, to, score = null, resume = false, sourceWindow = '', fields = []) {
+    const s = JSON.parse(JSON.stringify(prev));
+    s.log = [];
+    applyFields(s, fields);
+    if (score) {
+      if (params.get(score.id)?.type !== 'number') fail(tr('Нужен числовой параметр'));
+      s.p[score.id] = finite(score.value);
+      clamp(s);
+    }
+    let budget = 10000;
+    const stack = new Set();
+    function run(call, parent) {
+      const { a, args } = bindCall(call, s, parent),
+        id = a.id;
+      if (--budget < 0 || stack.size >= 64 || stack.has(id))
+        fail(tr('Прерван повторный вызов действия'));
+      if (!test(a.when, s, args)) {
+        if (call.required) fail(tr('Условия действия не выполнены') + ' · ' + a.name);
+        return;
+      }
+      stack.add(id);
+      ops(a.ops, args);
+      stack.delete(id);
+    }
+    function ops(list, args) {
+      for (let op of list) {
+        if (--budget < 0) fail(tr('Слишком много операций за ход'));
+        switch (op.kind) {
+          case 'if':
+            ops(test(op.when, s, args) ? op.yes : op.no, args);
+            break;
+          case 'repeat': {
+            const n = expr(op.count, s, args);
+            if (!Number.isInteger(n) || n < 0 || n > 1000)
+              fail(tr('Повторения · целое число от 0 до 1000'));
+            for (let i = 0; i < n; i++) {
+              if (--budget < 0) fail(tr('Слишком много операций за ход'));
+              ops(op.ops, args);
+            }
+            break;
+          }
+          case 'call':
+            run(op, args);
+            break;
+
+          case 'say':
+            s.log.push(fmt(op.text, s, args));
+            break;
+          case 'item': {
+            let n = Math.trunc(finite(expr(op.value, s, args)));
+            let x = op.mode === 'set' ? n : s.i[op.id] + (op.mode === 'add' ? n : -n);
+            if (!Number.isSafeInteger(x)) fail(tr('Недопустимое количество'));
+            s.i[op.id] = Math.max(0, x);
+            break;
+          }
+          case 'param': {
+            let p = params.get(op.id);
+            if (p.system) fail(tr('Системный параметр доступен только для чтения'));
+            let v = expr(
+              op.mode === 'set'
+                ? op.value
+                : { kind: 'calc', op: op.mode, a: { kind: 'ref', id: op.id }, b: op.value },
+              s,
+              args
+            );
+            if (typeof v !== p.type) fail(tr('Несовместимые типы'));
+            s.p[op.id] = v;
+            clamp(s);
+            break;
+          }
+          default:
+            fail(tr('Неизвестная операция'));
+        }
+      }
+    }
+    calls.forEach((c) => run(c));
+    if (to) {
+      s.previousSubscene = sourceWindow;
+      if (subscene) s.p[subscene.id] = sourceWindow ? scenes.get(sourceWindow).name : '';
+      if (s.scene) {
+        const old = scenes.get(s.scene);
+        s.previous = s.scene;
+        if (previous) s.p[previous.id] = old.name;
+        (old.exit || []).forEach((c) => run(c));
+      }
+      s.scene = to;
+      if (current) s.p[current.id] = scenes.get(to).name;
+      if (!resume) scenes.get(to).enter.forEach((c) => run(c));
+    }
+    return s;
+  }
+  function initial() {
+    let s = {
+      p: Object.fromEntries(P.params.map((p) => [p.id, p.initial])),
+      i: Object.fromEntries(P.items.map((i) => [i.id, i.qty])),
+      log: [],
+    };
+    clamp(s);
+    return turn(s, [], P.start);
+  }
+  // Compose the complete transition before committing anything to SugarCube.
+  // The window stack belongs to the view. Only game data enters the timeline.
+  function route(prev, windows, calls, to = '', mode = 'story', score = null, fields = []) {
+    const top = windows.at(-1),
+      ids = windows.slice(),
+      actions = [...calls];
+    const pop = () => {
+      const id = ids.pop();
+      if (id !== '@inventory') actions.push(...scenes.get(id).exit);
+    };
+    let target = '';
+    if (mode === 'inventory') ids.push('@inventory');
+    else if (mode === 'modal') {
+      if (!scenes.has(to)) fail(tr('Не найдена подсцена'));
+      ids.push(to);
+      actions.push(...scenes.get(to).enter);
+    } else if (mode === 'close') {
+      if (top) pop();
+    } else if (mode === 'closeAll') {
+      while (ids.length) pop();
+    } else if (to) {
+      while (ids.length) pop();
+      target = to;
+    }
+    const next = turn(
+      prev,
+      actions,
+      target,
+      score,
+      false,
+      target && top && top !== '@inventory' ? top : '',
+      fields
+    );
+    if (target) {
+      if (mode === 'page') next.origin = prev.origin || prev.scene;
+      else delete next.origin;
+    }
+    return { next, ids, local: !target && !!(windows.length || ids.length) };
+  }
+  return { initial, turn, route, fmt, test, expr, prepare };
+});})({"Ожидалось конечное число":"Expected a finite number","Нет сцены":"Scene not found","Нет параметра":"Parameter not found","Нет предмета":"Item not found","Проверьте диапазон случайных целых чисел":"Check the random integer range","Деление на ноль":"Division by zero","Не найдена граница параметра":"Parameter bound not found","Цикл границ у «":"Circular bounds for «","Минимум выше максимума у «":"Minimum exceeds maximum for «","Да":"Yes","Нет":"No","Нужен числовой параметр":"Choose a numeric parameter","Прерван повторный вызов действия":"Recursive action stopped","Действие не найдено":"Action not found","Слишком много операций за ход":"Too many operations in one turn","Недопустимое количество":"Invalid quantity","Системный параметр доступен только для чтения":"System parameters are read-only","Несовместимые типы":"Incompatible types","Неизвестная операция":"Unknown operation","Не найдена подсцена":"Subscene not found","Ошибка при входе. ":"Could not enter the scene. ","Сцена отсутствует в этой версии игры.":"This scene is missing from this version of the game.","Начать заново":"Restart","Правая панель":"Right sidebar","Левая панель":"Left sidebar","Ошибка условия. ":"Condition error. ","Инвентарь":"Inventory","Закрыть подсцену":"Close subscene","Закрыть подсцену · Esc":"Close subscene · Esc","Назад":"Back","Вперёд":"Forward","Развернуть правую панель":"Expand right sidebar","Свернуть правую панель":"Collapse right sidebar","Развернуть панель":"Expand sidebar","Свернуть панель":"Collapse sidebar","Не удалось открыть сохранение. ":"Could not open save. ","Загрузить":"Load","Не удалось загрузить игру. ":"Could not load game. ","Для сохранения используйте файл.":"Use a file to save your progress.","Пока нет сохранения в браузере.":"No browser save yet.","Сохранить":"Save","Игра сохранена в браузере.":"Game saved in this browser.","Ошибка сохранения. ":"Could not save. ","Сохранения":"Saves","В файл":"Save to file","Из файла":"Load from file","Закрыть":"Close","Заново":"Restart","Начать игру заново?":"Restart the game?","Закрыть без результата":"Close without a result","Не удалось открыть «":"Could not open «","». Проверьте файл и формат.":"». Check the file and format.","Найти предмет…":"Find an item…","Поиск по инвентарю":"Search inventory","Категория":"Category","Сортировка":"Sort by","По порядку":"Default order","По названию":"Name","По количеству":"Quantity","Нет действий":"No actions","Ничего не найдено":"No matches","Инвентарь пуст":"Your inventory is empty","Все категории":"All categories","Без категории":"Uncategorized","Пусто":"Empty","Вернуться к сюжету":"Return to story","Сцена":"Scene","Предыдущая сцена":"Previous scene","Предыдущая подсцена":"Previous subscene","Не найден аргумент действия":"Action argument not found","Недопустимое поле ввода":"Invalid input field","Несколько полей меняют один параметр":"Multiple fields update the same parameter","Проверьте поле":"Check the field","Допустимый диапазон":"Allowed range","Условия действия не выполнены":"Action requirements not met","Повторения · целое число от 0 до 1000":"Repeat count must be an integer from 0 to 1,000","Применить":"Apply","Значения не изменились":"Values are unchanged","Введите целое число":"Enter an integer"});
+
+:: Scene_yard {"position":"0,0"}
+<<rpgscene>>
+
+:: Scene_setup {"position":"340,0"}
+<<rpgscene>>

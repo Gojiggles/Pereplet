@@ -132,7 +132,7 @@ def suite(b):
             L("#import").set_input_files(Path(os.environ["LEGACY13"]) / name)
             p.wait_for_function("P.title!=='Loading'&&!document.body.inert")
             assert ev(
-                "P.version===6&&P.params.at(-1).system==='subscene'&&P.scenes.length===7&&!check(P).length"
+                "P.version===7&&P.params.at(-1).system==='subscene'&&P.scenes.length===7&&!check(P).length"
             )
         print("Migration from 1.3 OK", flush=True)
     ev("loadProject(clone(DEMO),false);go('scenes','road')")

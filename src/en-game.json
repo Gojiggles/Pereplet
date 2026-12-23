@@ -67,5 +67,15 @@
   "Вернуться к сюжету": "Return to story",
   "Сцена": "Scene",
   "Предыдущая сцена": "Previous scene",
-  "Предыдущая подсцена": "Previous subscene"
+  "Предыдущая подсцена": "Previous subscene",
+  "Не найден аргумент действия": "Action argument not found",
+  "Недопустимое поле ввода": "Invalid input field",
+  "Несколько полей меняют один параметр": "Multiple fields update the same parameter",
+  "Проверьте поле": "Check the field",
+  "Допустимый диапазон": "Allowed range",
+  "Условия действия не выполнены": "Action requirements not met",
+  "Повторения · целое число от 0 до 1000": "Repeat count must be an integer from 0 to 1,000",
+  "Применить": "Apply",
+  "Значения не изменились": "Values are unchanged",
+  "Введите целое число": "Enter an integer"
 }

@@ -154,7 +154,7 @@ def suite(b, d):
             L("#import").set_input_files(Path(os.environ["LEGACY14"]) / filename)
             p.wait_for_function("P.title==='Огни перевала' && !document.body.inert")
             assert E(
-                "P.language==='ru'&&P.version===6&&P.sidebar.at(-1).display==='inline'&&!check(P).length"
+                "P.language==='ru'&&P.version===7&&P.sidebar.at(-1).display==='inline'&&!check(P).length"
             )
         print("Original 1.4 JSON and project ZIP OK")
     old = json.loads((root / "Ogni.json").read_text())
@@ -169,7 +169,7 @@ def suite(b, d):
     fixture = d / "legacy14.json"
     fixture.write_text(json.dumps(old, ensure_ascii=False))
     L("#import").set_input_files(fixture)
-    p.wait_for_function("P.sidebar.at(-1).display==='inline' && P.version===6")
+    p.wait_for_function("P.sidebar.at(-1).display==='inline' && P.version===7")
     assert E("P.language==='ru'&&check(P).length===0")
     f = preview()
     f.locator(".side").get_by_text("Алое зелье × 2").wait_for()
