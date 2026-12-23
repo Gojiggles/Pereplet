@@ -6,7 +6,7 @@ Pereplet is an offline visual editor for branching text RPGs. Build mechanics wi
 
 ## Get Pereplet
 
-On the project site, click **Open editor** or **Download HTML**. You can also choose **Code → Download ZIP** on GitHub, extract the archive and open [docs/Pereplet.html](docs/Pereplet.html) from your file manager. No setup or server is required.
+On the project site, click **Open editor** or **Download HTML**. You can also choose **Code → Download ZIP** on GitHub, extract the archive and open [docs/Pereplet.html](pereplet/docs/Pereplet.html) from your file manager. No setup or server is required.
 
 **По-русски** · Нажмите **Code → Download ZIP**, распакуйте архив и откройте **docs/Pereplet.html**. Кнопки RU и EN рядом с тестом меняют язык интерфейса.
 
@@ -38,12 +38,12 @@ New projects include an Inventory button. Its badge counts distinct items. Searc
 
 | Files | Purpose |
 | --- | --- |
-| [docs/Pereplet.html](docs/Pereplet.html) | Bilingual editor |
-| [docs/index.html](docs/index.html) | GitHub Pages home page |
-| [Lights of the Pass](docs/Lights-of-the-Pass.html) · [Project](examples/Lights-of-the-Pass.json) | English demo |
-| [Огни перевала](docs/Ogni.html) · [Проект](examples/Ogni.json) | Russian demo |
-| [examples](examples/) | Russian project and game ZIPs with separate assets, plus Twee source |
-| [src](src/) | Source, tests and vendored SugarCube runtime |
+| [docs/Pereplet.html](pereplet/docs/Pereplet.html) | Bilingual editor |
+| [docs/index.html](pereplet/docs/index.html) | GitHub Pages home page |
+| [Lights of the Pass](pereplet/docs/Lights-of-the-Pass.html) · [Project](pereplet/examples/Lights-of-the-Pass.json) | English demo |
+| [Огни перевала](pereplet/docs/Ogni.html) · [Проект](pereplet/examples/Ogni.json) | Russian demo |
+| [examples](pereplet/examples/) | Russian project and game ZIPs with separate assets, plus Twee source |
+| [src](pereplet/src/) | Source, tests and vendored SugarCube runtime |
 
 ## Build and test
 
@@ -61,7 +61,7 @@ python3 src/inventory_test.py dist
 python3 src/subscene_test.py dist
 ```
 
-See [developer notes](src/README.md) for the full suite. SugarCube is included locally with its [license](src/vendor/LICENSE) and [third-party notices](src/vendor/NOTICES). Keep both with redistributions.
+See [developer notes](pereplet/src/README.md) for the full suite. SugarCube is included locally with its [license](pereplet/src/vendor/LICENSE) and [third-party notices](pereplet/src/vendor/NOTICES). Keep both with redistributions.
 
 
 ## Updating the published build
