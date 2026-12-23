@@ -1,0 +1,732 @@
+#ui-bar {
+  display: none;
+}
+#story,
+#ui-bar.stowed ~ #story {
+  margin: 0 !important;
+}
+#passages {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+.adventure {
+  font:
+    var(--fs)/1.57 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  --line: color-mix(in srgb, var(--fg) 15%, transparent);
+  --panel: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --soft: color-mix(in srgb, var(--fg) 7%, transparent);
+  --w: min(var(--side), calc(100vw - 68px));
+  padding-left: var(--w);
+}
+.adventure * {
+  box-sizing: border-box;
+}
+.adventure.collapsed {
+  padding-left: 0;
+}
+.adventure article {
+  margin: auto;
+  max-width: var(--story);
+  padding: clamp(22px, 3.5vw, 56px) clamp(24px, 3.1vw, 52px) 80px;
+}
+.adventure .side {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--w);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(13px, 0.84em, 22px);
+  line-height: 1.44;
+}
+.adventure.collapsed .side {
+  display: none;
+}
+.sideHead,
+.sideFoot {
+  padding: 1em 1.25em;
+  flex: none;
+}
+.sideHead {
+  border-bottom: 1px solid var(--line);
+}
+.sideContent {
+  flex: 1;
+  min-height: 0;
+  padding: 1.1em 1.4em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.sideFoot,
+.history {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 0.45em;
+}
+.sideFoot {
+  border-top: 1px solid var(--line);
+}
+.history {
+  grid-template-columns: 1fr 1fr;
+}
+.gameTitle {
+  font:
+    bold 1.43em/1.24 Georgia,
+    serif;
+  display: block;
+  margin-top: 0.72em;
+}
+.adventure h1 {
+  font:
+    bold 1.85em Georgia,
+    serif;
+  margin: 0.65em 0;
+}
+.adventure h1:first-of-type {
+  overflow-wrap: anywhere;
+}
+.adventure h2 {
+  font-size: 1.08em;
+  margin: 1.25em 0 0.55em;
+}
+.adventure .sideContent h2:first-child {
+  margin-top: 0;
+}
+.adventure h4 {
+  margin: 0.9em 0 0.45em;
+  font-size: 0.8em;
+  opacity: 0.72;
+  font-weight: 550;
+}
+.adventure hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 1em 0;
+}
+.adventure p,
+.adventure small,
+.log {
+  white-space: pre-wrap;
+}
+.adventure small {
+  display: block;
+  opacity: 0.8;
+  margin: 0.3em 0;
+  font-size: 0.9em;
+}
+.adventure .illustration {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1em 0;
+  border-radius: 12px;
+}
+.adventure .illustration.center {
+  margin-inline: auto;
+}
+.adventure .illustration.right {
+  margin-inline-start: auto;
+}
+.adventure article > .notice:empty + img {
+  margin-top: 0;
+}
+.adventure button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--btn);
+  color: var(--on);
+  font: inherit;
+  padding: 0.56em 0.85em;
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adventure button:hover {
+  filter: brightness(1.17);
+}
+.adventure button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.adventure button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.adventure button.collapse {
+  position: fixed;
+  z-index: 31;
+  left: var(--w);
+  top: 16px;
+  width: 30px;
+  height: 44px;
+  font: 25px/1 system-ui;
+  border-radius: 0 9px 9px 0;
+  padding: 0;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-left: none;
+}
+.adventure.collapsed .collapse {
+  left: 0;
+}
+.adventure article button,
+.adventure .sideAction {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0.6em 0;
+}
+.adventure article .resume,
+.adventure .sideAction,
+.adventure .history button,
+.adventure .sideFoot button,
+.adventure .closeSave {
+  color: var(--fg);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.adventure article .resume {
+  width: fit-content;
+  font-size: 0.86em;
+  margin-top: 0;
+}
+.history button,
+.sideFoot button {
+  padding: 0.5em 0.2em;
+}
+.history .back::before,
+.resume::before {
+  content: '← ';
+  font-weight: bold;
+}
+.history .forward::after {
+  content: ' →';
+  font-weight: bold;
+}
+.adventure .sideAction::after {
+  content: '›';
+  float: right;
+}
+.adventure .sideAction:hover:not(:disabled),
+.adventure .history button:hover:not(:disabled),
+.adventure .sideFoot button:hover,
+.adventure .resume:hover {
+  background: var(--btn);
+  color: var(--on);
+}
+.log,
+.notice:not(:empty) {
+  padding: 1em 1.2em;
+  background: var(--soft);
+  border-radius: 10px;
+  margin-bottom: 1em;
+  border-left: 4px solid var(--btn);
+}
+.adventure .bar {
+  height: 7px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 8px;
+  margin: 0.34em 0 0.78em;
+  overflow: hidden;
+}
+.adventure .bar div {
+  height: 100%;
+}
+.adventure .stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 0.3em;
+}
+.adventure .stat b {
+  font-variant-numeric: tabular-nums;
+}
+.adventure section {
+  padding: 0.65em 0;
+  border-top: 1px solid var(--line);
+  display: flow-root;
+}
+.adventure section img {
+  width: 3.2em;
+  float: left;
+  margin-right: 0.7em;
+  border-radius: 6px;
+}
+.adventure section button {
+  font-size: 0.94em;
+  padding: 0.35em 0.8em;
+  margin: 0.3em 0.25em 0 0;
+}
+.adventure .saveMenu {
+  width: min(430px, 91vw);
+  padding: 1.35em;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-size: 0.92em;
+}
+.saveMenu[open] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55em;
+}
+.saveMenu h2,
+.saveStatus,
+.saveMenu .closeSave {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.saveStatus {
+  font-size: 0.92em;
+  margin-bottom: 1em;
+}
+.saveMenu::backdrop {
+  background: #040613a6;
+}
+@media (max-width: 699px) {
+  .adventure {
+    padding-left: 0;
+  }
+  .adventure:not(.collapsed) .side {
+    box-shadow: 0 0 0 100vw #0007;
+  }
+  .adventure article {
+    padding: 64px 18px;
+  }
+  .adventure .side {
+    font-size: min(0.86em, 17px);
+  }
+}
+@media (max-height: 440px) {
+  .sideHead,
+  .sideFoot {
+    padding: 0.35em 0.65em;
+  }
+  .gameTitle {
+    font-size: 1em;
+    margin: 0.2em 0;
+  }
+}
+@media (min-width: 700px) {
+  .adventure {
+    --w: min(var(--side), calc(100vw - 380px));
+  }
+}
+.adventure .gameTitle {
+  max-height: 18vh;
+  overflow-y: auto;
+}
+.adventure article {
+  min-width: 0;
+}
+@media (min-width: 700px) and (max-width: 1150px) {
+  .adventure article {
+    padding-left: 42px;
+  }
+}
+.mini {
+  margin: 1em auto;
+}
+.miniFrame {
+  display: block;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.adventure article .launch {
+  text-align: center;
+  font-weight: 600;
+}
+.adventure article video.illustration {
+  max-height: 80vh;
+  background: #050814;
+}
+.adventure audio.illustration {
+  min-width: min(240px, 100%);
+}
+
+.adventure {
+  min-height: 100vh;
+  box-sizing: border-box;
+  --rw: min(var(--right), calc(100vw - 68px));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+.adventure .rightPanel {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: var(--rw);
+  z-index: 30;
+  font-size: clamp(13px, 0.84em, 22px);
+  line-height: 1.44;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+.adventure.rightClosed .rightPanel {
+  display: none;
+}
+.adventure button.collapseRight {
+  position: fixed;
+  z-index: 31;
+  top: 16px;
+  right: var(--rw);
+  padding: 0;
+  width: 30px;
+  height: 44px;
+  font: 25px/1 system-ui;
+  border-radius: 9px 0 0 9px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-right: none;
+}
+.adventure.rightClosed .collapseRight {
+  right: 0;
+}
+@media (min-width: 880px) {
+  .adventure:not(.rightClosed) {
+    padding-right: var(--rw);
+    --rw: min(var(--right), calc(100vw - 380px));
+  }
+  .adventure:not(.collapsed):not(.rightClosed) {
+    --rw: min(var(--right), calc(50vw - 175px));
+    --w: min(var(--side), calc(50vw - 175px));
+  }
+}
+@media (max-width: 879px) {
+  .adventure:not(.rightClosed) .rightPanel {
+    box-shadow: 0 0 0 100vw #0007;
+  }
+}
+@media (min-width: 700px) {
+  .adventure article {
+    padding-inline: max(38px, 3vw);
+  }
+}
+.adventure article {
+  container-type: inline-size;
+}
+.adventure .points {
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+.adventure .choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 0.65em 0 1.15em;
+}
+.adventure .choiceGrid button {
+  margin: 0;
+  height: 100%;
+  white-space: normal;
+}
+.adventure .choiceGrid:not([data-columns='1']) button {
+  text-align: center;
+  padding-inline: 0.4em;
+}
+@container (max-width:540px) {
+  .adventure article .choiceGrid {
+    grid-template-columns: repeat(min(3, var(--columns)), minmax(0, 1fr));
+  }
+}
+@container (max-width:310px) {
+  .adventure article .choiceGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Native dialogs stay in the top layer and isolate focus from underlying passages. */
+html:has(.adventure .subscene[open]) {
+  overflow: hidden;
+}
+.adventure .subscene {
+  color: var(--fg);
+  background-color: var(--bg);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid color-mix(in srgb, var(--fg) 26%, transparent);
+  border-radius: 18px;
+  box-shadow: 0 16px 65px #0008;
+  font: inherit;
+  margin: auto;
+  padding: 0;
+  width: fit-content;
+  min-width: min(24em, 92vw);
+  max-width: min(94vw, var(--story), 46em);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.adventure .subscene[open] {
+  display: flex;
+  flex-direction: column;
+}
+.adventure .subscene::backdrop {
+  background: rgba(3, 5, 12, 0.57);
+}
+.adventure .subHead {
+  display: flex;
+  flex: none;
+  gap: 1em;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75em 1.35em;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.adventure .subHead h2 {
+  margin: 0;
+  font:
+    bold 1.35em/1.2 Georgia,
+    serif;
+  max-height: 16dvh;
+  overflow: auto;
+}
+.adventure .subHead button.subClose {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--fg);
+  font: 22px/1 system-ui;
+  border-radius: 50%;
+}
+.adventure .subHead button.subClose:hover {
+  background: var(--btn);
+  color: var(--on);
+}
+.adventure .subscene article.subBody {
+  padding: 1.2em 1.45em;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  max-width: 100%;
+  container-type: normal;
+  scrollbar-width: thin;
+}
+.adventure .subBody p:first-of-type {
+  margin-top: 0;
+}
+.adventure .subBody .choiceGrid:last-child {
+  margin-bottom: 0;
+}
+.adventure .subBody video.illustration {
+  max-height: 53dvh;
+}
+.adventure .subBody .illustration:not(audio) {
+  max-height: 55dvh;
+  object-fit: contain;
+}
+.adventure .subBody .miniFrame {
+  max-height: 60dvh;
+}
+.adventure .log[hidden] {
+  display: none;
+}
+@media (max-width: 680px) {
+  .adventure .subscene article.subBody {
+    padding: 1em;
+  }
+  .adventure .subHead {
+    padding: 0.65em 1em;
+  }
+  .adventure .subBody .choiceGrid {
+    grid-template-columns: repeat(min(2, var(--columns)), minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .adventure .subBody .choiceGrid {
+    grid-template-columns: 1fr;
+  }
+}
+.adventure .bagButton,
+.adventure article .bagEntry,
+.adventure .bagName {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  width: 100%;
+  text-align: left;
+}
+.adventure .bagButton {
+  margin: 0.85em 0;
+  padding: 0.74em 0.85em;
+}
+.adventure .bagButton svg,
+.adventure .bagThumb svg {
+  width: 1.45em;
+  height: 1.45em;
+  flex: none;
+}
+.adventure .bagCount,
+.adventure .bagAmount {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+}
+.adventure .bagCount {
+  padding: 0.2em 0.72em;
+  border-radius: 2em;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.adventure .inventoryWindow {
+  width: min(920px, 94vw);
+  min-width: 0;
+  max-width: 94vw;
+}
+.adventure .inventoryWindow .subBody {
+  background: var(--bg);
+  padding: 1em 1.15em;
+  font-size: clamp(14px, 0.9em, 22px);
+}
+.adventure .bagFilter {
+  display: flex;
+  gap: 0.6em;
+  flex-wrap: wrap;
+  margin-bottom: 1em;
+}
+.adventure .bagFilter :is(input, select) {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  padding: 0.6em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  flex: 1 1 8em;
+}
+.adventure .bagFilter input {
+  flex: 1.6 1 12em;
+}
+.adventure .bagGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: 1.1em;
+}
+.adventure .bagList,
+.adventure .bagDetail {
+  overflow-y: auto;
+  min-width: 0;
+  height: clamp(180px, 48dvh, 465px);
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  scroll-padding: 0.25em;
+}
+.adventure .bagList {
+  padding: 3px;
+}
+.adventure .bagDetail {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 1.2em;
+}
+.adventure article button.bagEntry {
+  margin: 0 0 0.38em;
+  background: transparent;
+  color: var(--fg);
+  padding: 0.62em;
+  line-height: 1.3;
+  border-radius: 9px;
+}
+.adventure article button.bagEntry:hover {
+  background: var(--soft);
+}
+.adventure article button.bagEntry[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--btn) 27%, var(--bg));
+  border-color: color-mix(in srgb, var(--btn) 75%, var(--fg));
+}
+.adventure .bagThumb {
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.adventure .bagThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.adventure .bagName .bagThumb {
+  width: 4em;
+  height: 4em;
+}
+.adventure .bagName strong {
+  font-size: 1.2em;
+  line-height: 1.24;
+}
+.adventure .bagPath {
+  margin-top: 0.72em;
+}
+.adventure .bagDetail p.bagDesc {
+  margin: 1em 0;
+  white-space: pre-wrap;
+}
+.adventure .bagDetail .log {
+  margin-top: 1em;
+}
+.adventure .bagDetail .useItem {
+  text-align: center;
+}
+@media (max-width: 620px) {
+  .adventure .bagGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55em;
+  }
+  .adventure .bagList {
+    height: auto;
+    max-height: 24dvh;
+  }
+  .adventure .bagDetail {
+    height: auto;
+    max-height: 41dvh;
+    padding: 0.8em;
+  }
+  .adventure .bagFilter input {
+    flex-basis: 100%;
+  }
+  .adventure .bagFilter {
+    margin-bottom: 0.5em;
+  }
+  .adventure .inventoryWindow article.subBody {
+    padding: 0.7em;
+  }
+  .adventure .bagName .bagThumb {
+    width: 2.7em;
+    height: 2.7em;
+  }
+}
