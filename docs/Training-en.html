@@ -160,7 +160,7 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
 		<div id="init-lacking"><p>Browser lacks capabilities required to play.</p><p>Upgrade or switch to another browser.</p></div>
 		<div id="init-loading"><div>Loading&hellip;</div></div>
 	</div>
-	<tw-storydata name="Training yard" startnode="1" creator="Pereplet" creator-version="2.1.2" ifid="60D8A3CD-E831-45D4-B4B8-41A8646A54C7" format="SugarCube" format-version="2.37.3" options="" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">:root{--bg:#121520;--fg:#eeeefa;--btn:#6752b4;--on:white;--fs:18px}
+	<tw-storydata name="Training yard" startnode="1" creator="Pereplet" creator-version="2.1.3" ifid="60D8A3CD-E831-45D4-B4B8-41A8646A54C7" format="SugarCube" format-version="2.37.3" options="" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">:root{--bg:#121520;--fg:#eeeefa;--btn:#6752b4;--on:white;--fs:18px}
 #ui-bar {
   display: none;
 }
@@ -2300,6 +2300,9 @@ html[data-pp-drag='y'] * {
             case 'computed':
               panel.append(computed(b));
               break;
+            case 'portrait':
+              addPortrait(panel, b);
+              break;
             case 'status':
               panel.append(statusBlock(b));
               break;
@@ -2457,11 +2460,23 @@ html[data-pp-drag='y'] * {
         }
         return box;
       }
+      function portraitId(c) {
+        const n = s.p[c.portraitParam];
+        return c.portraits?.find((v) => v.number === n)?.image || c.image;
+      }
+      function addPortrait(parent, b) {
+        const c = P.characters.find((x) => x.id === b.id),
+          src = portraitId(c);
+        if (!src) return;
+        const node = media({ ...b, src });
+        node.classList.add('characterPortrait');
+        parent.append(node);
+      }
       function statusBlock(b) {
         const c = P.characters.find((x) => x.id === b.id),
           box = el('section', 'profile');
-        if (c.image && c.showImage) box.append(image(c.image));
-        box.append(el('strong', '', c.name));
+        const src = portraitId(c);
+        if (src && c.showImage) box.append(image(src));
         if (c.showDesc && c.desc) box.append(el('small', '', c.desc));
         const line = (label, v) => {
           const row = el('div', 'profileLine');
@@ -2470,7 +2485,7 @@ html[data-pp-drag='y'] * {
           return row;
         };
         if (c.showLevel) line(tr('Уровень'), s.p[c.level]);
-        if (c.showPoints) line(tr('Свободные очки'), s.p[c.points]);
+
         for (const r of c.stats) {
           if (!r.visible) continue;
           const p = params.get(r.id),
@@ -2494,6 +2509,7 @@ html[data-pp-drag='y'] * {
             row.append(el('small', 'cost', '−' + cost), plus);
           }
         }
+        if (c.showPoints) line(tr('Свободные очки'), s.p[c.points]);
         return box;
       }
       function tradeBlock(b) {
@@ -2703,6 +2719,9 @@ html[data-pp-drag='y'] * {
                 live.push((state) => (box.textContent = computed(b, state).textContent));
                 break;
               }
+              case 'portrait':
+                addPortrait(parent, b);
+                break;
               case 'status':
                 parent.append(statusBlock(b));
                 break;
@@ -2968,7 +2987,9 @@ html[data-pp-drag='y'] * {
         ? c.level
         : type === 'number' && name === ':points'
           ? c.points
-          : c.stats.find((r) => params.get(r.id)?.name === name)?.id;
+          : type === 'number' && name === ':portrait' && c.portraitParam
+            ? c.portraitParam
+            : c.stats.find((r) => params.get(r.id)?.name === name)?.id;
     if (!params.has(id)) fail(c.name + tr(' · нет характеристики ') + name);
     if (params.get(id).type !== type)
       fail(c.name + ' · ' + tr('Неверный тип характеристики') + ' · ' + name);

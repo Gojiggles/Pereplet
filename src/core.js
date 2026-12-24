@@ -233,7 +233,9 @@ function rules(P, random = Math.random) {
         ? c.level
         : type === 'number' && name === ':points'
           ? c.points
-          : c.stats.find((r) => params.get(r.id)?.name === name)?.id;
+          : type === 'number' && name === ':portrait' && c.portraitParam
+            ? c.portraitParam
+            : c.stats.find((r) => params.get(r.id)?.name === name)?.id;
     if (!params.has(id)) fail(c.name + tr(' · нет характеристики ') + name);
     if (params.get(id).type !== type)
       fail(c.name + ' · ' + tr('Неверный тип характеристики') + ' · ' + name);

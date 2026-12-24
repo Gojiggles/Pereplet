@@ -847,6 +847,9 @@ function player(P, rules) {
             case 'computed':
               panel.append(computed(b));
               break;
+            case 'portrait':
+              addPortrait(panel, b);
+              break;
             case 'status':
               panel.append(statusBlock(b));
               break;
@@ -1004,11 +1007,23 @@ function player(P, rules) {
         }
         return box;
       }
+      function portraitId(c) {
+        const n = s.p[c.portraitParam];
+        return c.portraits?.find((v) => v.number === n)?.image || c.image;
+      }
+      function addPortrait(parent, b) {
+        const c = P.characters.find((x) => x.id === b.id),
+          src = portraitId(c);
+        if (!src) return;
+        const node = media({ ...b, src });
+        node.classList.add('characterPortrait');
+        parent.append(node);
+      }
       function statusBlock(b) {
         const c = P.characters.find((x) => x.id === b.id),
           box = el('section', 'profile');
-        if (c.image && c.showImage) box.append(image(c.image));
-        box.append(el('strong', '', c.name));
+        const src = portraitId(c);
+        if (src && c.showImage) box.append(image(src));
         if (c.showDesc && c.desc) box.append(el('small', '', c.desc));
         const line = (label, v) => {
           const row = el('div', 'profileLine');
@@ -1017,7 +1032,7 @@ function player(P, rules) {
           return row;
         };
         if (c.showLevel) line(tr('Уровень'), s.p[c.level]);
-        if (c.showPoints) line(tr('Свободные очки'), s.p[c.points]);
+
         for (const r of c.stats) {
           if (!r.visible) continue;
           const p = params.get(r.id),
@@ -1041,6 +1056,7 @@ function player(P, rules) {
             row.append(el('small', 'cost', '−' + cost), plus);
           }
         }
+        if (c.showPoints) line(tr('Свободные очки'), s.p[c.points]);
         return box;
       }
       function tradeBlock(b) {
@@ -1250,6 +1266,9 @@ function player(P, rules) {
                 live.push((state) => (box.textContent = computed(b, state).textContent));
                 break;
               }
+              case 'portrait':
+                addPortrait(parent, b);
+                break;
               case 'status':
                 parent.append(statusBlock(b));
                 break;

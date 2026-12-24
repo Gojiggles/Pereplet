@@ -1,4 +1,4 @@
-# Переплёт 2.1.2 · Pereplet
+# Переплёт 2.1.3 · Pereplet
 
 Автономный редактор текстовых RPG с экспортом на SugarCube 2.37.3.
 
@@ -6,17 +6,25 @@
 
 ## Запуск
 
-Откройте `docs/Pereplet-2.1.2.html` в браузере. Значок книги рядом с заголовком проекта открывает демонстрации. При локальном запуске выберите папку `docs/demos`. Готовую игру можно открыть отдельно из `docs/Crossing-2.1.2.html`.
+Откройте `docs/Pereplet-2.1.3.html` в браузере. Значок книги рядом с заголовком проекта открывает демонстрации. При локальном запуске выберите папку `docs/demos`. Готовую игру можно открыть отдельно из `docs/Crossing-2.1.3.html`.
 
 ## GitHub Pages
 
 Разместите содержимое архива в корне репозитория с сохранением структуры. В **Settings → Pages** выберите **Deploy from a branch**, ветку с файлами и каталог **/docs**. В папке docs уже есть стартовая страница, готовые HTML и каталог проектов. Сборка на сервере не требуется. Для локальной проверки из корня репозитория выполните `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` и откройте [локальную страницу](http://127.0.0.1:8000/).
 
+## Обновление 2.1.3
+
+- В карточке персонажа хранятся несколько портретов с выбором по числовому параметру. Блок портрета доступен в сценах и боковых панелях.
+- В статусе скрыто название персонажа, свободные очки перенесены вниз.
+- Персонажа можно дополнить недостающими характеристиками из шаблона. При удалении его собственные параметры удаляются вместе с ним.
+
+[Страж перевала](docs/Portraits-2.1.3.html) · [JSON для редактора](docs/demos/Portraits.json)
+
 ## Обновление 2.1.2
 
 В карточке персонажа можно создавать и редактировать текстовые характеристики. В действиях доступны установка, добавление текста с обеих сторон и очистка. Учитываются тип цели и тип значения. При создании НПС ссылки в границах и стоимости повышения переводятся на нового персонажа.
 
-В [Книге дозора](docs/Watchbook-2.1.2.html) сравните двух НПС, созданных по одному шаблону. [Проект для редактора](docs/demos/Watchbook.json) входит в каталог демонстраций.
+В [Книге дозора](docs/Watchbook-2.1.3.html) сравните двух НПС, созданных по одному шаблону. [Проект для редактора](docs/demos/Watchbook.json) входит в каталог демонстраций.
 
 ## Обновление 2.1.1
 
@@ -49,4 +57,4 @@
 
 ## English
 
-Open `docs/Pereplet-2.1.2.html` offline and select EN. Open the book menu, select the demos folder and try Lights of the Pass or Training Yard. The project language is separate from the editor language. Publish the docs directory for GitHub Pages. Run `python3 src/build.py docs` to rebuild the standalone editor.
+Open `docs/Pereplet-2.1.3.html` offline and select EN. Open the book menu, select the demos folder and try Lights of the Pass or Training Yard. The project language is separate from the editor language. Publish the docs directory for GitHub Pages. Run `python3 src/build.py docs` to rebuild the standalone editor.

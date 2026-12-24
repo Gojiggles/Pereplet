@@ -264,7 +264,7 @@ function usage(id, project = P) {
     if (o.background === id)
       list.push({ area: 'scenes', o, kind: 'image', title: o.name + tr(' · фон') });
   for (const i of [...project.items, ...project.characters])
-    if (i.image === id)
+    if (i.image === id || i.portraits?.some((v) => v.image === id))
       list.push({
         area: project.items.includes(i) ? 'items' : 'characters',
         o: i,
@@ -275,6 +275,7 @@ function usage(id, project = P) {
 }
 function usedAssets(p) {
   const keys = new Set([...p.items, ...p.characters].map((i) => i.image));
+  for (const c of p.characters) for (const v of c.portraits || []) keys.add(v.image);
   keys.add(p.theme.background);
   for (const s of p.scenes) keys.add(s.background);
   for (const list of [p.sidebar, p.rightbar, ...p.scenes.map(flatBlocks)])
@@ -463,7 +464,7 @@ async function importProject(file) {
   const p = JSON.parse(await manifest.blob.text()),
     cache = new Map();
   if (![3, 4, 5, 6, 7, 8].includes(p.version))
-    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.2'));
+    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.3'));
   upgrade(p);
   check(p);
   for (const a of p.assets) {

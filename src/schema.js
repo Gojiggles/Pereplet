@@ -115,6 +115,8 @@ Object.assign(make, {
     desc: '',
     image: '',
     role: 'npc',
+    portraits: [],
+    portraitParam: '',
     active: '',
     stats: [],
     showDesc: true,
@@ -287,21 +289,97 @@ function statParam(c, name, initial) {
   P.params.unshift(p);
   return p.id;
 }
-function setupCharacter(c, template) {
+
+function characterParams(c) {
+  return [
+    ...new Set(
+      [c.level, c.points, c.portraitParam, c.ownPortraitParam, ...c.stats.map((r) => r.id)].filter(
+        Boolean,
+      ),
+    ),
+  ];
+}
+function removableParams(c) {
+  const shared = new Set(P.characters.filter((v) => v !== c).flatMap(characterParams));
+  const own = new Set([c.level, c.points, c.ownPortraitParam, ...c.stats.map((r) => r.id)]);
+  return new Set(
+    P.params.filter((p) => own.has(p.id) && !shared.has(p.id) && !p.system).map((p) => p.id),
+  );
+}
+function ensurePortraitParam(c) {
+  if (!by(P.params, c.portraitParam)) {
+    c.portraitParam = by(P.params, c.ownPortraitParam)?.id || statParam(c, tr('Номер портрета'), 1);
+    c.ownPortraitParam = c.portraitParam;
+  }
+  return by(P.params, c.portraitParam);
+}
+function planStats(c, template) {
+  const match = new Map([
+    [template.level, c.level],
+    [template.points, c.points],
+  ]);
+  const missing = [],
+    conflicts = [],
+    names = new Map();
+  const params = new Map(P.params.map((p) => [p.id, p]));
+  for (const r of c.stats) {
+    const p = params.get(r.id);
+    if (p) names.set(p.name, p);
+  }
+  const seen = new Set();
+  for (const r of template.stats) {
+    const p = params.get(r.id);
+    if (!p || p.system || !p.name.trim() || seen.has(p.name)) {
+      conflicts.push(p?.name || tr('Не выбран параметр'));
+      continue;
+    }
+    seen.add(p.name);
+    const found = names.get(p.name);
+    if (!found) missing.push(r);
+    else if (found.type !== p.type) conflicts.push(p.name);
+    else match.set(r.id, found.id);
+  }
+  return { match, missing, conflicts };
+}
+// A regular copy gets its own portrait selector. A merge leaves the existing gallery alone.
+function setupCharacter(c, template, merge = false) {
   if (!template) {
     c.level = statParam(c, tr('Уровень'), 1);
     c.points = statParam(c, tr('Свободные очки'), 0);
     return;
   }
-  const map = new Map();
-  for (const id of [template.level, template.points, ...template.stats.map((r) => r.id)]) {
+  const plan = merge ? planStats(c, template) : null;
+  if (merge && (plan.conflicts.length || !plan.missing.length)) return 0;
+  const map = merge ? plan.match : new Map();
+  const rows = clone(merge ? plan.missing : template.stats);
+  const created = [];
+  if (merge && template.portraitParam) {
+    function usesSelector(e) {
+      if (!e || typeof e !== 'object') return false;
+      return (
+        (e.kind === 'ref' && e.id === template.portraitParam) ||
+        (e.kind === 'stat' && e.target === template.id && e.stat === ':portrait') ||
+        Object.values(e).some(usesSelector)
+      );
+    }
+    if (
+      rows.some((r) => {
+        const p = by(P.params, r.id);
+        return [p.min, p.max, r.cost].some(usesSelector);
+      })
+    )
+      ensurePortraitParam(c);
+    if (c.portraitParam) map.set(template.portraitParam, c.portraitParam);
+  }
+  for (const id of merge
+    ? rows.map((r) => r.id)
+    : [template.level, template.points, template.portraitParam, ...rows.map((r) => r.id)]) {
     const old = by(P.params, id);
     if (!old || map.has(id)) continue;
     const p = { ...clone(old), id: uid('p'), cat: 'Персонажи/' + c.name };
     map.set(id, p.id);
-    P.params.unshift(p);
+    created.push(p);
   }
-
   // Walk expressions, not arbitrary strings. Literal text can legally equal an object ID.
   function remap(e) {
     if (!e || typeof e !== 'object') return;
@@ -323,25 +401,32 @@ function setupCharacter(c, template) {
     }
     for (const key of ['a', 'b', 'value']) remap(e[key]);
   }
-  for (const id of map.values()) {
-    const p = by(P.params, id);
+
+  for (const p of created) {
     remap(p.min);
     remap(p.max);
   }
-  Object.assign(c, {
-    role: 'npc',
-    level: map.get(template.level),
-    points: map.get(template.points),
-    stats: clone(template.stats),
-    image: template.image,
-    desc: template.desc,
-    showDesc: template.showDesc,
-    showImage: template.showImage,
-    showLevel: template.showLevel,
-    showPoints: template.showPoints,
-  });
-  for (const r of c.stats) {
+  for (const r of rows) {
     r.id = map.get(r.id) ?? r.id;
     remap(r.cost);
   }
+  P.params.unshift(...created.reverse());
+  if (merge) c.stats.push(...rows);
+  else
+    Object.assign(c, {
+      role: 'npc',
+      level: map.get(template.level),
+      points: map.get(template.points),
+      stats: rows,
+      image: template.image,
+      portraits: clone(template.portraits || []),
+      portraitParam: map.get(template.portraitParam) || '',
+      ownPortraitParam: map.get(template.portraitParam) || '',
+      desc: template.desc,
+      showDesc: template.showDesc,
+      showImage: template.showImage,
+      showLevel: template.showLevel,
+      showPoints: template.showPoints,
+    });
+  return rows.length;
 }

@@ -124,6 +124,9 @@ const by = (a, id) => a.find((o) => o.id === id);
 // Project schema 2, introduced in Pereplet 1.1.
 const imageBlock = (src = '') => ({ kind: 'image', src, size: '100', align: 'center', when: group() });
 const sideKinds = {
+  get portrait() {
+    return tr('Портрет персонажа');
+  },
   get status() {
     return tr('Статус персонажа');
   },

@@ -12,7 +12,7 @@ function check(P) {
   const color = (x) => must(/^#[a-f0-9]{6}$/i.test(x));
   const num = (x) => must(Number.isFinite(x));
   const one = (x, a) => must(a.includes(x));
-  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.2'));
+  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.3'));
   one(P.language, ['ru', 'en']);
   str(P.title, P.ifid, P.start);
   must(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(P.ifid));
@@ -129,6 +129,12 @@ function check(P) {
     one(t, Object.keys(types));
     if (!e.stat) issue(tr('Выберите характеристику'));
     else if (t === 'number' && [':level', ':points'].includes(e.stat)) return t;
+    else if (
+      t === 'number' &&
+      e.stat === ':portrait' &&
+      P.characters.some((c) => (c.id === e.target || e.target?.startsWith('@')) && c.portraitParam)
+    )
+      return t;
     else {
       const matches = P.characters
         .filter((c) => e.target?.startsWith('@') || c.id === e.target)
@@ -417,6 +423,7 @@ function check(P) {
             'trade',
             'computed',
             'status',
+            'portrait',
             ...Object.keys(kinds),
           ],
     );
@@ -448,6 +455,14 @@ function check(P) {
       case 'computed':
         value(b.value, b.type);
         break;
+      case 'portrait': {
+        const c = find('characters', b.id);
+        if (c && !c.image && !c.portraits?.some((v) => v.image))
+          issue(tr('Не выбран портрет') + ' · ' + c.name);
+        one(b.size, ['25', '50', '75', '100', 'auto']);
+        one(b.align, ['left', 'center', 'right']);
+        break;
+      }
       case 'status':
         find('characters', b.id);
         break;
@@ -634,6 +649,20 @@ function check(P) {
       } else if (area === 'characters') {
         if (obj.image) resource('image', obj.image);
         if (obj.active) find('stores', obj.active);
+        must(Array.isArray(obj.portraits ?? []));
+        if (obj.portraitParam || obj.portraits?.length) {
+          const param = find('params', obj.portraitParam || '');
+          if (!param || param.type !== 'number' || param.system)
+            issue(tr('Номер портрета должен быть числом'));
+          const values = new Set([1]);
+          for (const v of obj.portraits || []) {
+            if (!Number.isSafeInteger(v.number) || v.number < 2 || values.has(v.number))
+              issue(tr('Задайте разные целые номера портретов от 2'));
+            values.add(v.number);
+            resource('image', v.image);
+          }
+          if (obj.portraits?.length && !obj.image) issue(tr('Выберите основной портрет'));
+        }
         if (obj.level === obj.points) issue(tr('Для уровня и очков нужны разные параметры'));
         for (const id of [obj.level, obj.points])
           if (find('params', id)?.type !== 'number' || maps.params.get(id)?.system)

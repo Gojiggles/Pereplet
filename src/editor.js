@@ -107,11 +107,12 @@ function changed() {
 }
 function edit(fn, refresh = true, field = null) {
   remember(field);
-  const oldName = area === 'characters' ? current()?.name : null;
+  const character = area === 'characters' ? current() : null;
+  const oldName = character?.name;
   fn();
-  if (oldName && current()?.name !== oldName && current()?.stats) {
+  if (oldName && current() === character && character.name !== oldName) {
     const c = current();
-    for (const id of [c.level, c.points, ...c.stats.map((r) => r.id)]) {
+    for (const id of [c.level, c.points, c.ownPortraitParam, ...c.stats.map((r) => r.id)]) {
       const p = by(P.params, id);
       if (p && p.cat === 'Персонажи/' + oldName) p.cat = 'Персонажи/' + c.name;
     }
@@ -158,7 +159,7 @@ function loadProject(obj, ask = true, stored = null, autoSave = true) {
   lastField = null;
   render(true);
   if (autoSave) backup();
-  if (old) toast(tr('Проект обновлён до версии 2.1.2. Сохраните новую копию.'));
+  if (old) toast(tr('Проект обновлён до версии 2.1.3. Сохраните новую копию.'));
 }
 function go(k, id) {
   area = k;
@@ -229,12 +230,40 @@ function remove() {
   if (!o || o.system) return;
   if (o.id === P.main) return toast(tr('Основное хранилище нужно для совместимости'));
   if (area === 'scenes' && P.scenes.length === 1) return toast(tr('Нужна хотя бы одна сцена.'));
-  const used = [...(check(P).uses.get(o.id) || [])].filter((x) => x !== o);
+  const ids = area === 'characters' ? removableParams(o) : new Set();
+  const refs = check(P).uses;
+  const used = [...new Set([o.id, ...ids].flatMap((id) => [...(refs.get(id) || [])]))].filter(
+    (x) =>
+      x !== o &&
+      !ids.has(x.id) &&
+      !(
+        area === 'characters' &&
+        P.stores.includes(x) &&
+        x.owner === o.id &&
+        ![...ids].some((id) => refs.get(id)?.has(x))
+      ),
+  );
+  const related = area === 'characters' ? P.params.filter((p) => ids.has(p.id)).map((p) => p.name) : [];
+  const linked = new Set(area === 'characters' ? characterParams(o) : []);
+  const shared = P.params.filter((p) => linked.has(p.id) && !ids.has(p.id));
+
   if (
     !confirm(
       tr('Удалить «') +
         o.name +
         '»?' +
+        (related.length
+          ? '\n' +
+            tr('Будут удалены параметры') +
+            ' (' +
+            related.length +
+            ') · ' +
+            related.slice(0, 10).join(', ') +
+            (related.length > 10 ? '…' : '')
+          : '') +
+        (shared.length
+          ? '\n' + tr('Общие параметры сохранятся') + ' · ' + shared.map((p) => p.name).join(', ')
+          : '') +
         (used.length
           ? tr('\nСсылки останутся в объектах «') +
             used
@@ -249,7 +278,11 @@ function remove() {
   edit(() => {
     let index = P[area].indexOf(o);
     if (area === 'items') for (const b of P.stores) delete b.stock[o.id];
-    if (area === 'characters') for (const b of P.stores) if (b.owner === o.id) b.owner = '';
+    if (area === 'characters') {
+      for (const b of P.stores) if (b.owner === o.id) b.owner = '';
+      P.params = P.params.filter((p) => !ids.has(p.id));
+      if (ids.has(selected.params)) delete selected.params;
+    }
     P[area].splice(index, 1);
     selected[area] = P[area][Math.max(0, index - 1)]?.id;
     if (P.start === o.id) P.start = P.scenes[0].id;

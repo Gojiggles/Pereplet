@@ -1,5 +1,6 @@
 let assetFilter = '';
 const kindIcons = {
+  portrait: 'characters',
   image: 'image',
   animation: 'animation',
   video: 'video',

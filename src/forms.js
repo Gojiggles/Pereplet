@@ -430,30 +430,33 @@ function mediaEditor(b) {
     (b.src ? '<div class="cover">' + snippet(assetBy(b.src), true) + '</div>' : '') +
     selectMedia(b, 'src', b.kind) +
     (['audio', 'video'].includes(b.kind) ? playback(b) : '') +
-    row(
-      pick(
-        b,
-        'size',
-        [
-          ['100', '100 %'],
-          ['75', '75 %'],
-          ['50', '50 %'],
-          ['25', '25 %'],
-          ['auto', tr('Исходный')],
-        ],
-        tr('Ширина'),
-      ),
-      pick(
-        b,
-        'align',
-        { left: tr('Слева'), center: tr('По центру'), right: tr('Справа') },
-        tr('Положение'),
-      ),
-    )
+    mediaPlacement(b)
+  );
+}
+function mediaPlacement(b) {
+  return row(
+    pick(
+      b,
+      'size',
+      [
+        ['100', '100 %'],
+        ['75', '75 %'],
+        ['50', '50 %'],
+        ['25', '25 %'],
+        ['auto', tr('Исходный')],
+      ],
+      tr('Ширина'),
+    ),
+    pick(
+      b,
+      'align',
+      { left: tr('Слева'), center: tr('По центру'), right: tr('Справа') },
+      tr('Положение'),
+    ),
   );
 }
 function newSide(kind) {
-  if (['computed', 'status'].includes(kind)) return createBlock(kind);
+  if (['computed', 'status', 'portrait'].includes(kind)) return createBlock(kind);
   const first = (list) => list[0]?.id || '';
   const base = { kind, when: group() };
   switch (kind) {
@@ -505,7 +508,7 @@ function categoryPicker(b) {
   );
 }
 function sideBody(b) {
-  if (['computed', 'status'].includes(b.kind)) return blockBody(b);
+  if (['computed', 'status', 'portrait'].includes(b.kind)) return blockBody(b);
   switch (b.kind) {
     case 'text':
       return rich(b);
@@ -589,7 +592,13 @@ function sidebarUI(t) {
   const blocks = editRight ? P.rightbar : P.sidebar;
   const cards = blocks
     .map((b, i) => {
-      const caption = b.name || (b.kind === 'param' ? objectName(by(P.params, b.id)) : '');
+      const caption =
+        b.name ||
+        (['portrait', 'status'].includes(b.kind)
+          ? by(P.characters, b.id)?.name
+          : b.kind === 'param'
+            ? objectName(by(P.params, b.id))
+            : '');
       const title = i + 1 + '. ' + sideKinds[b.kind] + (caption ? ' · ' + caption : '');
       return (
         '<div class="sideCard" data-kind="' +
@@ -609,6 +618,7 @@ function sidebarUI(t) {
         Object.entries(sideKinds).map(([kind, label]) => [
           label,
           {
+            portrait: 'characters',
             image: 'image',
             inventory: 'items',
             scene: 'scenes',
@@ -777,7 +787,7 @@ function settingsUI() {
     stylesUI() +
     section(
       tr('Формат'),
-      hint(tr('Переплёт 2.1.2 · JSON 8 · SugarCube ') + FORMAT.version) +
+      hint(tr('Переплёт 2.1.3 · JSON 8 · SugarCube ') + FORMAT.version) +
         '<code>' +
         h(P.ifid) +
         '</code>',

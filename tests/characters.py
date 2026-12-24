@@ -1,4 +1,4 @@
-"""2.1.2. Check real editor controls, exported SugarCube state and copied references."""
+"""2.1.3. Check real editor controls, exported SugarCube state and copied references."""
 from probe import *
 p.set_default_timeout(4300)
 def hit(page,label):

@@ -25,6 +25,7 @@ function statsList(target, t) {
   const params = new Map(P.params.map((p) => [p.id, p]));
   for (const c of P.characters) {
     if (!target?.startsWith('@') && target !== c.id) continue;
+    if (c.portraitParam) add(':portrait', 'number', tr('Номер портрета'));
     for (const r of c.stats) {
       const p = params.get(r.id);
       if (p) add(p.name, p.type);
@@ -395,6 +396,135 @@ function extraOpUI(o) {
       return '';
   }
 }
+
+const chosenTemplates = new WeakMap();
+function templateEditor(c) {
+  const templates = P.characters.filter((x) => x !== c && x.role === 'template');
+  if (!templates.length) return '';
+  const t = by(templates, chosenTemplates.get(c)) || templates[0];
+  const plan = planStats(c, t);
+  const canAdd = plan.missing.length > 0 && !plan.conflicts.length;
+  const details = plan.conflicts.length
+    ? tr('Проверьте названия и типы') + ' · ' + plan.conflicts.join(', ')
+    : canAdd
+      ? tr('Будут добавлены') + ' · ' + plan.missing.map((r) => by(P.params, r.id).name).join(', ')
+      : tr('Все характеристики уже есть');
+  return (
+    '<div class="nested templateImport">' +
+    wrap(
+      tr('Шаблон характеристик'),
+      '<select' +
+        bind((e) => {
+          chosenTemplates.set(c, e.value);
+          render();
+        }, 'change') +
+        '>' +
+        opts(named(templates), t.id) +
+        '</select>',
+    ) +
+    hint(details) +
+    button(
+      tr('Добавить недостающие характеристики'),
+      'plus',
+      () => {
+        edit(() => setupCharacter(c, t, true));
+        toast(tr('Добавлено характеристик') + ' · ' + plan.missing.length);
+      },
+      'outline',
+      '',
+      !canAdd,
+    ) +
+    '</div>'
+  );
+}
+function portraitThumb(id) {
+  const src = previewURL(id);
+  return src ? '<img class="portraitThumb" src="' + h(src) + '" alt="">' : '';
+}
+function portraitEditor(c, nums) {
+  const extras = c.portraits || [],
+    param = by(P.params, c.portraitParam);
+  const choices = () => [
+    [1, tr('1 · Основной портрет')],
+    ...extras.map((v) => [
+      v.number,
+      v.number + ' · ' + (assetBy(v.image)?.name || tr('Выберите изображение')),
+    ]),
+  ];
+  const slot = (obj, idx) =>
+    '<div class="portraitSlot">' +
+    portraitThumb(obj.image) +
+    '<div>' +
+    (idx < 0
+      ? hint(tr('1 · Основной портрет'))
+      : row(
+          field(obj, 'number', tr('Номер портрета'), 'number', '', () => {
+            const start = $('.portraitSelector select');
+            if (!start) return;
+            const items = choices();
+            if (!items.some(([n]) => n === param.initial)) items.unshift(['', tr('— Выберите —')]);
+            start.innerHTML = opts(items, param.initial);
+          }),
+          tool('trash', tr('Удалить вариант'), () =>
+            edit(() => {
+              if (param && param.id === c.ownPortraitParam && param.initial === obj.number)
+                param.initial = 1;
+              extras.splice(idx, 1);
+            }),
+          ),
+        )) +
+    selectMedia(obj, 'image', 'image') +
+    (idx < 0 && obj.image
+      ? button(tr('Убрать портрет'), 'trash', () => edit(() => (obj.image = '')), 'link')
+      : '') +
+    '</div></div>';
+  const selector =
+    param || c.portraitParam || extras.length
+      ? pick(c, 'portraitParam', nums, tr('Параметр выбора портрета')) +
+        (param?.type === 'number' && !param.system && param.id === c.ownPortraitParam
+          ? row(
+              '<div class="portraitSelector">' +
+                select(
+                  param.initial,
+                  choices(),
+                  (v) => {
+                    if (v) param.initial = Number(v);
+                  },
+                  tr('В начале'),
+                ) +
+                '</div>',
+              button(tr('Открыть параметр'), 'params', () => go('params', param.id), 'link'),
+            )
+          : param
+            ? button(tr('Открыть параметр'), 'params', () => go('params', param.id), 'link')
+            : '') +
+        hint(tr('Установите номер через действие. Если номера нет, показывается основной портрет.'))
+      : '';
+  return section(
+    tr('Портреты'),
+    slot(c, -1) +
+      extras.map(slot).join('') +
+      addBtn(tr('Добавить портрет'), () => {
+        ensurePortraitParam(c);
+        let number = 2;
+        const used = new Set(extras.map((v) => v.number));
+        while (used.has(number)) number++;
+        (c.portraits ??= []).push({ number, image: '' });
+      }) +
+      selector,
+  );
+}
+function portraitBlockEditor(b) {
+  const c = by(P.characters, b.id);
+  const n = by(P.params, c?.portraitParam)?.initial;
+  const src = c?.portraits?.find((v) => v.number === n)?.image || c?.image;
+  return (
+    pick(b, 'id', named(P.characters), tr('Персонаж')) +
+    (src ? portraitThumb(src) : hint(tr('Выберите портрет в карточке персонажа'))) +
+    mediaPlacement(b) +
+    (c ? button(tr('Открыть персонажа'), 'characters', () => go('characters', c.id), 'link') : '')
+  );
+}
 function characterUI(c) {
   const nums = named(P.params.filter((p) => p.type === 'number' && !p.system));
   const statOptions = named(P.params.filter((p) => !p.system));
@@ -407,13 +537,7 @@ function characterUI(c) {
       ? button(tr('Создать НПС по шаблону'), 'copy', () => create(true), 'outline') +
         hint(tr('Копия получит независимые параметры. Назначьте ей своё хранилище.'))
       : '') +
-    section(
-      tr('Портрет'),
-      selectMedia(c, 'image', 'image') +
-        (c.image
-          ? button(tr('Убрать портрет'), 'trash', () => edit(() => (c.image = '')), 'link')
-          : ''),
-    ) +
+    portraitEditor(c, nums) +
     section(
       tr('Статус'),
       row(pick(c, 'level', nums, tr('Уровень')), pick(c, 'points', nums, tr('Свободные очки'))) +
@@ -428,63 +552,66 @@ function characterUI(c) {
     ) +
     section(
       tr('Характеристики'),
-      c.stats
-        .map((r, i) => {
-          const p = by(P.params, r.id);
-          return fold(
-            r,
-            'stat',
-            p ? (p.name || tr('Без названия')) + ' · ' + types[p.type] : tr('Выберите параметр'),
-            select(
-              r.id,
-              statOptions,
-              (v) => {
-                r.id = v;
-                if (by(P.params, v)?.type !== 'number') {
-                  r.up = false;
-                  r.cost = val(1);
-                }
-              },
-              tr('Привязанный параметр'),
-            ) +
-              (p
-                ? row(
-                    field(p, 'name', tr('Название'), 'text', '', (input) => {
-                      const card = input.closest('details');
-                      card.querySelector('summary > span').textContent =
-                        (p.name || tr('Без названия')) + ' · ' + types[p.type];
-                      const selected = card.querySelector('select option:checked');
-                      if (selected)
-                        selected.textContent = new Map(named(P.params.filter((x) => !x.system))).get(
-                          p.id,
-                        );
-                    }),
-                    select(p.type, types, (t) => changeParamType(p, t), tr('Тип')),
-                  ) +
-                  (p.type === 'string'
-                    ? field(p, 'initial', tr('В начале'), 'area')
-                    : lit(p, 'initial', p.type, tr('В начале')))
-                : '') +
-              boolChoice(r.visible, tr('Виден игроку'), (v) => (r.visible = v)) +
-              (p?.type === 'number'
-                ? fold(
-                    r,
-                    'limits',
-                    tr('Минимум и максимум'),
-                    hint(tr('Минимум')) +
-                      exprUI(p, 'min', 'number', true) +
-                      hint(tr('Максимум')) +
-                      exprUI(p, 'max', 'number', true),
-                  ) +
-                  boolChoice(r.up, tr('Повышать за очки'), (v) => (r.up = v)) +
-                  (r.up ? hint(tr('Стоимость шага +1')) + exprUI(r, 'cost') : '')
-                : '') +
-              (p ? button(tr('Открыть параметр'), 'params', () => go('params', p.id), 'link') : ''),
-            true,
-            tools(c.stats, i, false),
-          );
-        })
-        .join('') +
+      templateEditor(c) +
+        c.stats
+          .map((r, i) => {
+            const p = by(P.params, r.id);
+            return fold(
+              r,
+              'stat',
+              p ? (p.name || tr('Без названия')) + ' · ' + types[p.type] : tr('Выберите параметр'),
+              select(
+                r.id,
+                statOptions,
+                (v) => {
+                  r.id = v;
+                  if (by(P.params, v)?.type !== 'number') {
+                    r.up = false;
+                    r.cost = val(1);
+                  }
+                },
+                tr('Привязанный параметр'),
+              ) +
+                (p
+                  ? row(
+                      field(p, 'name', tr('Название'), 'text', '', (input) => {
+                        const picker = $('.templateImport');
+                        if (picker) picker.outerHTML = templateEditor(c);
+                        const card = input.closest('details');
+                        card.querySelector('summary > span').textContent =
+                          (p.name || tr('Без названия')) + ' · ' + types[p.type];
+                        const selected = card.querySelector('select option:checked');
+                        if (selected)
+                          selected.textContent = new Map(named(P.params.filter((x) => !x.system))).get(
+                            p.id,
+                          );
+                      }),
+                      select(p.type, types, (t) => changeParamType(p, t), tr('Тип')),
+                    ) +
+                    (p.type === 'string'
+                      ? field(p, 'initial', tr('В начале'), 'area')
+                      : lit(p, 'initial', p.type, tr('В начале')))
+                  : '') +
+                boolChoice(r.visible, tr('Виден игроку'), (v) => (r.visible = v)) +
+                (p?.type === 'number'
+                  ? fold(
+                      r,
+                      'limits',
+                      tr('Минимум и максимум'),
+                      hint(tr('Минимум')) +
+                        exprUI(p, 'min', 'number', true) +
+                        hint(tr('Максимум')) +
+                        exprUI(p, 'max', 'number', true),
+                    ) +
+                    boolChoice(r.up, tr('Повышать за очки'), (v) => (r.up = v)) +
+                    (r.up ? hint(tr('Стоимость шага +1')) + exprUI(r, 'cost') : '')
+                  : '') +
+                (p ? button(tr('Открыть параметр'), 'params', () => go('params', p.id), 'link') : ''),
+              true,
+              tools(c.stats, i, false),
+            );
+          })
+          .join('') +
         row(
           addBtn(tr('Числовая характеристика'), () =>
             c.stats.push({
@@ -676,6 +803,9 @@ function tradeUI(b) {
   );
 }
 const blockNames = {
+  get portrait() {
+    return tr('Портрет персонажа');
+  },
   get button() {
     return tr('Кнопка');
   },
@@ -718,6 +848,13 @@ function createBlock(kind) {
   if (kind === 'sample')
     return { ...base, blocks: [], key: uid('roll'), count: 1, ordered: false, reroll: true };
   if (kind === 'computed') return { ...base, type: 'number', value: val(), name: '' };
+  if (kind === 'portrait')
+    return {
+      ...base,
+      id: P.characters.find((c) => c.image)?.id || P.characters[0]?.id || '',
+      size: '50',
+      align: 'center',
+    };
   if (kind === 'status') return { ...base, id: P.characters[0]?.id || '', allow: true };
   if (kind === 'trade')
     return {
@@ -792,6 +929,8 @@ function blockBody(b) {
           ),
         ) + exprUI(b, 'value', b.type)
       );
+    case 'portrait':
+      return portraitBlockEditor(b);
     case 'status':
       return (
         pick(b, 'id', named(P.characters), tr('Персонаж')) +
@@ -826,11 +965,13 @@ function contentUI(s) {
             1 +
             '. ' +
             names[b.kind] +
-            (b.name || b.label
-              ? ' · ' + (b.name || b.label)
-              : b.text
-                ? ' · ' + b.text.slice(0, 42)
-                : ''),
+            (['portrait', 'status'].includes(b.kind)
+              ? ' · ' + (by(P.characters, b.id)?.name || tr('Персонаж'))
+              : b.name || b.label
+                ? ' · ' + (b.name || b.label)
+                : b.text
+                  ? ' · ' + b.text.slice(0, 42)
+                  : ''),
           (s.kind === 'sample' ? fieldProxy(b, 'weight', tr('Вес выборки'), 1) : '') +
             blockBody(b) +
             condUI(b.when, tr('Видимость')),
