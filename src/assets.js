@@ -463,7 +463,7 @@ async function importProject(file) {
   const p = JSON.parse(await manifest.blob.text()),
     cache = new Map();
   if (![3, 4, 5, 6, 7, 8].includes(p.version))
-    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.1'));
+    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.2'));
   upgrade(p);
   check(p);
   for (const a of p.assets) {

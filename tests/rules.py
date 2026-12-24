@@ -1,7 +1,7 @@
 from probe import *
 import tempfile,shutil
 with tempfile.TemporaryDirectory() as temp:
- standalone=Path(temp)/'editor.html';shutil.copy(base_dir/'Pereplet-2.1.1.html',standalone)
+ standalone=Path(temp)/'editor.html';shutil.copy(base_dir/'Pereplet-2.1.2.html',standalone)
  g=br.new_page(offline=True);g.on('pageerror',err)
  g.goto(standalone.as_uri())
  assert g.evaluate('catalog.length===0 && P.version===8 && check(P).length===0')

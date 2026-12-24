@@ -91,7 +91,7 @@ function compile(P, mode = 'html') {
     title +
     '" startnode="' +
     (P.scenes.indexOf(start) + 1) +
-    '" creator="Pereplet" creator-version="2.1.1" ifid="' +
+    '" creator="Pereplet" creator-version="2.1.2" ifid="' +
     P.ifid +
     '" format="SugarCube" format-version="' +
     FORMAT.version +

@@ -225,16 +225,18 @@ function rules(P, random = Math.random) {
     Object.assign(state, s);
     return total;
   }
-  function statId(s, k, name, args) {
+  function statId(s, k, name, args, type = 'number') {
     const c = characters.get(resolve(k, args, s));
     if (!c) fail(tr('Не найден персонаж'));
     const id =
-      name === ':level'
+      type === 'number' && name === ':level'
         ? c.level
-        : name === ':points'
+        : type === 'number' && name === ':points'
           ? c.points
           : c.stats.find((r) => params.get(r.id)?.name === name)?.id;
-    if (params.get(id)?.type !== 'number') fail(c.name + tr(' · нет характеристики ') + name);
+    if (!params.has(id)) fail(c.name + tr(' · нет характеристики ') + name);
+    if (params.get(id).type !== type)
+      fail(c.name + ' · ' + tr('Неверный тип характеристики') + ' · ' + name);
     return id;
   }
   function raise(s, c, r) {
@@ -375,9 +377,28 @@ function rules(P, random = Math.random) {
                 }
                 case 'stat':
                 case 'param': {
-                  const id = op.kind === 'stat' ? statId(s, op.target, op.stat, args) : op.id,
+                  const id =
+                      op.kind === 'stat' ? statId(s, op.target, op.stat, args, op.statType) : op.id,
                     p = params.get(id);
                   if (p.system) fail(tr('Системный параметр доступен только для чтения'));
+                  if (op.kind === 'stat' && p.type === 'string') {
+                    const part = op.mode === 'clear' ? '' : expr(op.value, s, args);
+                    if (typeof part !== 'string') fail(tr('Несовместимые типы'));
+                    const before = s.p[id];
+                    if (
+                      ['append', 'prepend'].includes(op.mode) &&
+                      before.length + part.length > 1000000
+                    )
+                      fail(tr('Слишком длинная текстовая характеристика'));
+                    s.p[id] =
+                      op.mode === 'append'
+                        ? before + part
+                        : op.mode === 'prepend'
+                          ? part + before
+                          : part;
+                    clamp(s);
+                    break;
+                  }
                   const v = expr(
                     op.mode === 'set'
                       ? op.value
@@ -431,7 +452,7 @@ function rules(P, random = Math.random) {
     if (e.kind === 'fn') return bounded(() => execute(e, s, args, true));
     if (e.kind === 'hash') return sha256(expr(e.value, s, args));
     if (e.kind === 'date') return dateString(s, e.format);
-    if (e.kind === 'stat') return s.p[statId(s, e.target, e.stat, args)];
+    if (e.kind === 'stat') return s.p[statId(s, e.target, e.stat, args, e.statType)];
     if (e.kind === 'metric') return metric(s, e.store, e.metric, args);
     if (e.kind === 'qty') return bag(s, e.store, args)[resolve(e.id, args, s)] || 0;
 
@@ -493,8 +514,16 @@ function rules(P, random = Math.random) {
     active.add(p);
     function deps(e) {
       if (!e || typeof e !== 'object') return;
-      if (e.kind === 'ref') visit(params.get(e.id));
-      else Object.values(e).forEach(deps);
+      if (e.kind === 'ref') {
+        const linked = params.get(e.id);
+        if (!linked || linked.type === 'number') visit(linked);
+      } else if (
+        e.kind === 'stat' &&
+        (e.statType ?? 'number') === 'number' &&
+        characters.has(e.target)
+      ) {
+        visit(params.get(statId(null, e.target, e.stat)));
+      } else Object.values(e).forEach(deps);
     }
     deps(p.min);
     deps(p.max);

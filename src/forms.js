@@ -32,7 +32,7 @@ function field(obj, key, title = '', type = 'text', ph = '', written = null) {
       edit(
         () => {
           obj[key] = type === 'number' ? Number(e.value) || 0 : e.value;
-          written?.();
+          written?.(e);
         },
         false,
         e,
@@ -342,25 +342,40 @@ function rich(o) {
     '</div>'
   );
 }
+function changeParamType(p, t) {
+  if (p.type === t) return;
+  const linked = P.characters.some((c) => c.stats.some((r) => r.id === p.id));
+  if (
+    linked &&
+    !confirm(
+      tr(
+        'Сменить тип связанного параметра? Границы и повышение сбросятся. Проверьте действия и условия.',
+      ),
+    )
+  ) {
+    render();
+    return;
+  }
+  p.initial = linked && t === 'string' ? String(p.initial) : blank(t);
+  p.type = t;
+  p.min = p.max = null;
+  for (const c of P.characters)
+    for (const r of c.stats)
+      if (r.id === p.id) {
+        r.up = false;
+        r.cost = val(1);
+      }
+  if (t !== 'number')
+    for (const b of [...P.sidebar, ...P.rightbar]) {
+      for (const r of b.kind === 'group' ? b.rows : b.kind === 'param' ? [b] : [])
+        if (r.id === p.id) r.view = 'value';
+    }
+}
 function paramUI(p) {
   let num = p.type === 'number';
   return (
     row(
-      select(
-        p.type,
-        types,
-        (v) => {
-          p.type = v;
-          p.initial = blank(v);
-          p.min = p.max = null;
-          if (v !== 'number')
-            for (const b of [...P.sidebar, ...P.rightbar]) {
-              for (const r of b.kind === 'group' ? b.rows : b.kind === 'param' ? [b] : [])
-                if (r.id === p.id) r.view = 'value';
-            }
-        },
-        tr('Тип'),
-      ),
+      select(p.type, types, (v) => changeParamType(p, v), tr('Тип')),
       lit(p, 'initial', p.type, tr('Сначала')),
     ) +
     (num
@@ -762,7 +777,7 @@ function settingsUI() {
     stylesUI() +
     section(
       tr('Формат'),
-      hint(tr('Переплёт 2.1.1 · JSON 8 · SugarCube ') + FORMAT.version) +
+      hint(tr('Переплёт 2.1.2 · JSON 8 · SugarCube ') + FORMAT.version) +
         '<code>' +
         h(P.ifid) +
         '</code>',

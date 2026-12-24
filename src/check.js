@@ -12,7 +12,7 @@ function check(P) {
   const color = (x) => must(/^#[a-f0-9]{6}$/i.test(x));
   const num = (x) => must(Number.isFinite(x));
   const one = (x, a) => must(a.includes(x));
-  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.1'));
+  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.2'));
   one(P.language, ['ru', 'en']);
   str(P.title, P.ifid, P.start);
   must(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(P.ifid));
@@ -125,11 +125,20 @@ function check(P) {
     return find(entities[type], key || '');
   }
   function checkStat(e) {
+    const t = e.statType ?? 'number';
+    one(t, Object.keys(types));
     if (!e.stat) issue(tr('Выберите характеристику'));
-    if ([':level', ':points'].includes(e.stat)) return;
-    const matches = P.characters.filter((c) => e.target?.startsWith('@') || c.id === e.target);
-    if (!matches.some((c) => c.stats.some((r) => maps.params.get(r.id)?.name === e.stat)))
-      issue(tr('Не найдена характеристика «') + e.stat + '»');
+    else if (t === 'number' && [':level', ':points'].includes(e.stat)) return t;
+    else {
+      const matches = P.characters
+        .filter((c) => e.target?.startsWith('@') || c.id === e.target)
+        .flatMap((c) => c.stats.map((r) => maps.params.get(r.id)))
+        .filter((p) => p?.name === e.stat);
+      if (!matches.length) issue(tr('Не найдена характеристика «') + e.stat + '»');
+      else if (!matches.some((p) => p.type === t))
+        issue(tr('Неверный тип характеристики') + ' · ' + e.stat);
+    }
+    return t;
   }
   function argument(id) {
     str(id);
@@ -182,7 +191,7 @@ function check(P) {
       }
       case 'stat':
         target('character', e.target);
-        checkStat(e);
+        actual = checkStat(e);
         break;
       case 'metric':
         target('store', e.store);
@@ -305,11 +314,19 @@ function check(P) {
           target('store', o.dest);
           value(o.value, 'number');
           break;
-        case 'stat':
+        case 'stat': {
           target('character', o.target);
-          checkStat(o);
-          value(o.value, 'number');
+          const t = checkStat(o);
+          const allowed =
+            t === 'number'
+              ? ['set', ...Object.keys(math)]
+              : t === 'string'
+                ? ['set', 'append', 'prepend', 'clear']
+                : ['set'];
+          if (!allowed.includes(o.mode)) issue(tr('Проверьте операцию с характеристикой'));
+          if (o.mode !== 'clear') value(o.value, t);
           break;
+        }
         case 'say':
           text(o.text);
           break;

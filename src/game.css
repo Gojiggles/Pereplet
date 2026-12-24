@@ -1014,3 +1014,18 @@ html:has(.adventure .subscene[open]) {
 .adventure dialog.subscene:not(.inventoryWindow) {
   width: min(92vw, var(--story), 40em);
 }
+
+.adventure .profileLine.textStat {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.adventure .profileLine.textStat span {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.adventure .profileLine.textStat b {
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

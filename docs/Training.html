@@ -160,7 +160,7 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
 		<div id="init-lacking"><p>Browser lacks capabilities required to play.</p><p>Upgrade or switch to another browser.</p></div>
 		<div id="init-loading"><div>Loading&hellip;</div></div>
 	</div>
-	<tw-storydata name="Тренировочный двор" startnode="1" creator="Pereplet" creator-version="2.1.1" ifid="7F87555B-990E-4410-9D86-A5C7A37C641A" format="SugarCube" format-version="2.37.3" options="" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">:root{--bg:#111b23;--fg:#f5efdf;--btn:#216964;--on:white;--fs:17px}
+	<tw-storydata name="Тренировочный двор" startnode="1" creator="Pereplet" creator-version="2.1.2" ifid="7F87555B-990E-4410-9D86-A5C7A37C641A" format="SugarCube" format-version="2.37.3" options="" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">:root{--bg:#111b23;--fg:#f5efdf;--btn:#216964;--on:white;--fs:17px}
 #ui-bar {
   display: none;
 }
@@ -1176,6 +1176,21 @@ html:has(.adventure .subscene[open]) {
 
 .adventure dialog.subscene:not(.inventoryWindow) {
   width: min(92vw, var(--story), 40em);
+}
+
+.adventure .profileLine.textStat {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.adventure .profileLine.textStat span {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.adventure .profileLine.textStat b {
+  max-width: 100%;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Shared by the editor and exported games */
@@ -2460,12 +2475,13 @@ html[data-pp-drag='y'] * {
           if (!r.visible) continue;
           const p = params.get(r.id),
             v = s.p[r.id],
-            hi = p.max ? R.expr(p.max, s) : null;
+            hi = p.type === 'number' && p.max ? R.expr(p.max, s) : null;
           const row = line(
             p.name,
             (p.type === 'boolean' ? (v ? tr('Да') : tr('Нет')) : v) + (hi != null ? ' / ' + hi : ''),
           );
-          if (b.allow && r.up) {
+          if (p.type === 'string') row.classList.add('textStat');
+          if (b.allow && r.up && p.type === 'number') {
             const cost = R.expr(r.cost, s),
               ok =
                 s.p[c.points] >= cost &&
@@ -2944,16 +2960,18 @@ html[data-pp-drag='y'] * {
     Object.assign(state, s);
     return total;
   }
-  function statId(s, k, name, args) {
+  function statId(s, k, name, args, type = 'number') {
     const c = characters.get(resolve(k, args, s));
     if (!c) fail(tr('Не найден персонаж'));
     const id =
-      name === ':level'
+      type === 'number' && name === ':level'
         ? c.level
-        : name === ':points'
+        : type === 'number' && name === ':points'
           ? c.points
           : c.stats.find((r) => params.get(r.id)?.name === name)?.id;
-    if (params.get(id)?.type !== 'number') fail(c.name + tr(' · нет характеристики ') + name);
+    if (!params.has(id)) fail(c.name + tr(' · нет характеристики ') + name);
+    if (params.get(id).type !== type)
+      fail(c.name + ' · ' + tr('Неверный тип характеристики') + ' · ' + name);
     return id;
   }
   function raise(s, c, r) {
@@ -3094,9 +3112,28 @@ html[data-pp-drag='y'] * {
                 }
                 case 'stat':
                 case 'param': {
-                  const id = op.kind === 'stat' ? statId(s, op.target, op.stat, args) : op.id,
+                  const id =
+                      op.kind === 'stat' ? statId(s, op.target, op.stat, args, op.statType) : op.id,
                     p = params.get(id);
                   if (p.system) fail(tr('Системный параметр доступен только для чтения'));
+                  if (op.kind === 'stat' && p.type === 'string') {
+                    const part = op.mode === 'clear' ? '' : expr(op.value, s, args);
+                    if (typeof part !== 'string') fail(tr('Несовместимые типы'));
+                    const before = s.p[id];
+                    if (
+                      ['append', 'prepend'].includes(op.mode) &&
+                      before.length + part.length > 1000000
+                    )
+                      fail(tr('Слишком длинная текстовая характеристика'));
+                    s.p[id] =
+                      op.mode === 'append'
+                        ? before + part
+                        : op.mode === 'prepend'
+                          ? part + before
+                          : part;
+                    clamp(s);
+                    break;
+                  }
                   const v = expr(
                     op.mode === 'set'
                       ? op.value
@@ -3150,7 +3187,7 @@ html[data-pp-drag='y'] * {
     if (e.kind === 'fn') return bounded(() => execute(e, s, args, true));
     if (e.kind === 'hash') return sha256(expr(e.value, s, args));
     if (e.kind === 'date') return dateString(s, e.format);
-    if (e.kind === 'stat') return s.p[statId(s, e.target, e.stat, args)];
+    if (e.kind === 'stat') return s.p[statId(s, e.target, e.stat, args, e.statType)];
     if (e.kind === 'metric') return metric(s, e.store, e.metric, args);
     if (e.kind === 'qty') return bag(s, e.store, args)[resolve(e.id, args, s)] || 0;
 
@@ -3212,8 +3249,16 @@ html[data-pp-drag='y'] * {
     active.add(p);
     function deps(e) {
       if (!e || typeof e !== 'object') return;
-      if (e.kind === 'ref') visit(params.get(e.id));
-      else Object.values(e).forEach(deps);
+      if (e.kind === 'ref') {
+        const linked = params.get(e.id);
+        if (!linked || linked.type === 'number') visit(linked);
+      } else if (
+        e.kind === 'stat' &&
+        (e.statType ?? 'number') === 'number' &&
+        characters.has(e.target)
+      ) {
+        visit(params.get(statId(null, e.target, e.stat)));
+      } else Object.values(e).forEach(deps);
     }
     deps(p.min);
     deps(p.max);

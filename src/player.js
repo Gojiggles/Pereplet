@@ -1022,12 +1022,13 @@ function player(P, rules) {
           if (!r.visible) continue;
           const p = params.get(r.id),
             v = s.p[r.id],
-            hi = p.max ? R.expr(p.max, s) : null;
+            hi = p.type === 'number' && p.max ? R.expr(p.max, s) : null;
           const row = line(
             p.name,
             (p.type === 'boolean' ? (v ? tr('Да') : tr('Нет')) : v) + (hi != null ? ' / ' + hi : ''),
           );
-          if (b.allow && r.up) {
+          if (p.type === 'string') row.classList.add('textStat');
+          if (b.allow && r.up && p.type === 'number') {
             const cost = R.expr(r.cost, s),
               ok =
                 s.p[c.points] >= cost &&

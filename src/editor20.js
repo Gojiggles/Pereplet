@@ -12,25 +12,70 @@ function targets(t, scope = true) {
 function storeUI(o, key = 'store', title = tr('Хранилище')) {
   return select(o[key] || P.main, targets('store'), (v) => (o[key] = v), title);
 }
-const statsList = () => [
-  [':level', tr('Уровень')],
-  [':points', tr('Свободные очки')],
-  ...[
-    ...new Set(
-      P.characters.flatMap((c) =>
-        c.stats
-          .map((r) => by(P.params, r.id))
-          .filter((p) => p?.type === 'number')
-          .map((p) => p.name),
+
+// Direct targets expose only their own stats. Character inputs are resolved by name and type.
+function statsList(target, t) {
+  const choices = new Map();
+  function add(name, type, label = name) {
+    if (!name || (t && type !== t)) return;
+    choices.set(type + '|' + name, [type + '|' + name, label + (t ? '' : ' · ' + types[type])]);
+  }
+  add(':level', 'number', tr('Уровень'));
+  add(':points', 'number', tr('Свободные очки'));
+  const params = new Map(P.params.map((p) => [p.id, p]));
+  for (const c of P.characters) {
+    if (!target?.startsWith('@') && target !== c.id) continue;
+    for (const r of c.stats) {
+      const p = params.get(r.id);
+      if (p) add(p.name, p.type);
+    }
+  }
+  return [...choices.values()];
+}
+function statUI(o, t) {
+  const opts = statsList(o.target, t);
+  const selected = (o.statType || 'number') + '|' + o.stat;
+  function choose(key) {
+    if (!key) return;
+    const at = key.indexOf('|'),
+      type = key.slice(0, at);
+    if (!t && type !== (o.statType || 'number')) {
+      o.mode = 'set';
+      o.value = val(blank(type));
+    }
+    o.statType = type;
+    o.stat = key.slice(at + 1);
+  }
+  return (
+    row(
+      select(
+        o.target,
+        targets('character'),
+        (v) => {
+          o.target = v;
+          const next = statsList(v, t);
+          if (!next.some(([k]) => k === selected)) {
+            const first = next.find(([k]) => k.startsWith((o.statType || 'number') + '|')) || next[0];
+            if (first) choose(first[0]);
+            else o.stat = '';
+          }
+        },
+        tr('Персонаж'),
       ),
-    ),
-  ].map((n) => [n, n]),
-];
-const statUI = (o) =>
-  row(
-    pick(o, 'target', targets('character'), tr('Персонаж')),
-    pick(o, 'stat', statsList(), tr('Характеристика по имени')),
+      select(selected, opts, choose, tr('Характеристика по имени')),
+    ) + (!opts.length ? hint(tr('У выбранного персонажа нет характеристик нужного типа.')) : '')
   );
+}
+function statSource(t) {
+  const c =
+    P.characters.find((c) => t === 'number' || c.stats.some((r) => by(P.params, r.id)?.type === t)) ||
+    P.characters[0];
+  const name =
+    t === 'number'
+      ? ':level'
+      : c?.stats.map((r) => by(P.params, r.id)).find((p) => p?.type === t)?.name || '';
+  return { kind: 'stat', target: c?.id || '', stat: name, statType: t };
+}
 const fieldType = (b) => (b.save === false ? b.type : by(P.params, b.id)?.type);
 const inputOptions = (t) =>
   P.scenes.flatMap((s) =>
@@ -39,6 +84,7 @@ const inputOptions = (t) =>
       .map((b) => [b.key, s.name + ' · ' + (b.label || by(P.params, b.id)?.name || b.key)]),
   );
 function valueType(e) {
+  if (e.kind === 'stat') return e.statType || 'number';
   if (e.kind === 'arg') return by(localInputs(), e.id)?.type;
   if (e.kind === 'val') return typeof e.v;
   if (e.kind === 'fn') return by(P.actions, e.id)?.returns;
@@ -64,6 +110,7 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
       ref: tr('Параметр'),
       field: tr('Поле ввода'),
       fn: tr('Результат функции'),
+      stat: tr('Характеристика'),
     });
   if (localList(t).length) choices.arg = tr('Аргумент / локальная');
   if (t === 'string')
@@ -78,7 +125,6 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
       calc: tr('Выражение'),
       ...(!limit ? { random: tr('Случайное') } : {}),
       metric: tr('Вместимость'),
-      stat: tr('Характеристика'),
     });
   const source = select(kind, choices, (v) => {
     o[k] = {
@@ -90,7 +136,7 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
       field: { kind: v, id: inputOptions(t)[0]?.[0] || '' },
       fn: { kind: v, id: fns[0]?.[0] || '' },
       qty: { kind: v, id: P.items[0]?.id || '', store: P.main },
-      stat: { kind: v, target: P.characters[0]?.id || '', stat: ':level' },
+      stat: v === 'stat' ? statSource(t) : null,
       metric: { kind: v, store: P.main, metric: 'weight' },
       date: { kind: v, format: 'full' },
       hash: { kind: v, value: val('') },
@@ -129,7 +175,7 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
       row(source, pick(e, 'id', inputOptions(t))) +
       (!inputOptions(t).length ? hint(tr('Добавьте поле нужного типа в сцену')) : '')
     );
-  if (kind === 'stat') return source + statUI(e);
+  if (kind === 'stat') return source + statUI(e, t);
   if (kind === 'hash') return source + exprUI(e, 'value', 'string');
   if (kind === 'date') return row(source, pick(e, 'format', timeFormats));
   if (kind === 'metric') return row(source, pick(e, 'metric', metrics)) + storeUI(e);
@@ -293,8 +339,33 @@ function extraOpUI(o) {
         ) + exprUI(o, 'value', t)
       );
     }
-    case 'stat':
-      return statUI(o) + pick(o, 'mode', numbers) + exprUI(o, 'value');
+    case 'stat': {
+      const t = o.statType || 'number';
+      const modes =
+        t === 'number'
+          ? numbers
+          : t === 'string'
+            ? {
+                set: numbers.set,
+                append: tr('Добавить в конец'),
+                prepend: tr('Добавить в начало'),
+                clear: tr('Очистить текст'),
+              }
+            : { set: numbers.set };
+      return (
+        statUI(o) +
+        select(
+          o.mode,
+          modes,
+          (v) => {
+            o.mode = v;
+            if (v === 'clear') o.value = val('');
+          },
+          tr('Операция'),
+        ) +
+        (o.mode === 'clear' ? '' : exprUI(o, 'value', t))
+      );
+    }
     case 'move':
       return (
         pick(o, 'id', targets('item'), tr('Предмет')) +
@@ -363,10 +434,36 @@ function characterUI(c) {
           return fold(
             r,
             'stat',
-            p?.name || tr('Выберите параметр'),
-            pick(r, 'id', statOptions, tr('Привязанный параметр')) +
+            p ? (p.name || tr('Без названия')) + ' · ' + types[p.type] : tr('Выберите параметр'),
+            select(
+              r.id,
+              statOptions,
+              (v) => {
+                r.id = v;
+                if (by(P.params, v)?.type !== 'number') {
+                  r.up = false;
+                  r.cost = val(1);
+                }
+              },
+              tr('Привязанный параметр'),
+            ) +
               (p
-                ? row(field(p, 'name', tr('Название')), lit(p, 'initial', p.type, tr('В начале')))
+                ? row(
+                    field(p, 'name', tr('Название'), 'text', '', (input) => {
+                      const card = input.closest('details');
+                      card.querySelector('summary > span').textContent =
+                        (p.name || tr('Без названия')) + ' · ' + types[p.type];
+                      const selected = card.querySelector('select option:checked');
+                      if (selected)
+                        selected.textContent = new Map(named(P.params.filter((x) => !x.system))).get(
+                          p.id,
+                        );
+                    }),
+                    select(p.type, types, (t) => changeParamType(p, t), tr('Тип')),
+                  ) +
+                  (p.type === 'string'
+                    ? field(p, 'initial', tr('В начале'), 'area')
+                    : lit(p, 'initial', p.type, tr('В начале')))
                 : '') +
               boolChoice(r.visible, tr('Виден игроку'), (v) => (r.visible = v)) +
               (p?.type === 'number'
@@ -389,10 +486,18 @@ function characterUI(c) {
         })
         .join('') +
         row(
-          addBtn(tr('Новая характеристика'), () =>
+          addBtn(tr('Числовая характеристика'), () =>
             c.stats.push({
               id: statParam(c, tr('Характеристика ') + (c.stats.length + 1), 0),
               up: true,
+              visible: true,
+              cost: val(1),
+            }),
+          ),
+          addBtn(tr('Текстовая характеристика'), () =>
+            c.stats.push({
+              id: statParam(c, tr('Характеристика ') + (c.stats.length + 1), ''),
+              up: false,
               visible: true,
               cost: val(1),
             }),

@@ -1,0 +1,1346 @@
+{
+  "version": 8,
+  "assets": [],
+  "language": "ru",
+  "sidebar": [],
+  "ifid": "64E7D27C-2115-4714-8C69-582CC01B85D4",
+  "title": "Книга дозора",
+  "theme": {
+    "bg": "#191628",
+    "fg": "#ffedd6",
+    "btn": "#99494e",
+    "size": 17,
+    "sidebarWidth": 255,
+    "storyWidth": 840,
+    "rightWidth": 280,
+    "rightOpen": false,
+    "background": "",
+    "shade": 55
+  },
+  "start": "s8b65175a67164b7b",
+  "params": [
+    {
+      "id": "p3a75911d10654189",
+      "name": "Зоркость",
+      "desc": "",
+      "cat": "Персонажи/Лев",
+      "type": "number",
+      "initial": 1,
+      "min": {
+        "kind": "ref",
+        "id": "pfb0e66e63e2a402a"
+      },
+      "max": {
+        "kind": "calc",
+        "op": "add",
+        "a": {
+          "kind": "stat",
+          "target": "heroabf4c72f97c744b8",
+          "stat": ":level",
+          "statType": "number"
+        },
+        "b": {
+          "kind": "val",
+          "v": 2
+        }
+      },
+      "order": 0
+    },
+    {
+      "id": "p2c54d62de01d4d25",
+      "name": "Позывной",
+      "desc": "",
+      "cat": "Персонажи/Лев",
+      "type": "string",
+      "initial": "Ясень",
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "p9286c9c90f2b4648",
+      "name": "Свободные очки",
+      "desc": "",
+      "cat": "Персонажи/Лев",
+      "type": "number",
+      "initial": 6,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "pfb0e66e63e2a402a",
+      "name": "Уровень",
+      "desc": "",
+      "cat": "Персонажи/Лев",
+      "type": "number",
+      "initial": 2,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "p3126b7e854f44f08",
+      "name": "Зоркость",
+      "desc": "",
+      "cat": "Персонажи/Мира",
+      "type": "number",
+      "initial": 1,
+      "min": {
+        "kind": "ref",
+        "id": "pf2c5e70e6bee4462"
+      },
+      "max": {
+        "kind": "calc",
+        "op": "add",
+        "a": {
+          "kind": "stat",
+          "target": "hero14861ee8daef4250",
+          "stat": ":level",
+          "statType": "number"
+        },
+        "b": {
+          "kind": "val",
+          "v": 2
+        }
+      },
+      "order": 0
+    },
+    {
+      "id": "pd0a1276bd22c4988",
+      "name": "Позывной",
+      "desc": "",
+      "cat": "Персонажи/Мира",
+      "type": "string",
+      "initial": "Сойка",
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "p58e76618a6034147",
+      "name": "Свободные очки",
+      "desc": "",
+      "cat": "Персонажи/Мира",
+      "type": "number",
+      "initial": 6,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "pf2c5e70e6bee4462",
+      "name": "Уровень",
+      "desc": "",
+      "cat": "Персонажи/Мира",
+      "type": "number",
+      "initial": 1,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "pa3212502431744e0",
+      "name": "Зоркость",
+      "desc": "",
+      "cat": "Персонажи/Дозорный",
+      "type": "number",
+      "initial": 1,
+      "min": {
+        "kind": "ref",
+        "id": "pbaf55b79fada45f7"
+      },
+      "max": {
+        "kind": "calc",
+        "op": "add",
+        "a": {
+          "kind": "stat",
+          "target": "hero755792794f2648e1",
+          "stat": ":level",
+          "statType": "number"
+        },
+        "b": {
+          "kind": "val",
+          "v": 2
+        }
+      },
+      "order": 0
+    },
+    {
+      "id": "p14c7dbc195b141a7",
+      "name": "Позывной",
+      "desc": "",
+      "cat": "Персонажи/Дозорный",
+      "type": "string",
+      "initial": "Новичок",
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "p6f7d0525681a4565",
+      "name": "Свободные очки",
+      "desc": "",
+      "cat": "Персонажи/Дозорный",
+      "type": "number",
+      "initial": 6,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "pbaf55b79fada45f7",
+      "name": "Уровень",
+      "desc": "",
+      "cat": "Персонажи/Дозорный",
+      "type": "number",
+      "initial": 1,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "sys_current",
+      "name": "Сцена",
+      "desc": "Название открытой сцены. Обновляется до действий входа.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "current"
+    },
+    {
+      "id": "sys_previous",
+      "name": "Предыдущая сцена",
+      "desc": "Название покинутой сцены. В начале игры строка пустая.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "previous"
+    },
+    {
+      "id": "sys_subscene",
+      "name": "Предыдущая подсцена",
+      "desc": "Окно, из которого выполнен переход в текущую сюжетную сцену. При переходе без подсцены значение пустое.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "subscene"
+    },
+    {
+      "id": "clock_year",
+      "name": "Год",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_month",
+      "name": "Месяц",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_day",
+      "name": "День",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_hour",
+      "name": "Час",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_minute",
+      "name": "Минута",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_weekday",
+      "name": "День недели",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_elapsed",
+      "name": "Прошло минут",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    }
+  ],
+  "items": [],
+  "actions": [
+    {
+      "id": "abc2aa4d82c73401d",
+      "cat": "",
+      "name": "Назначить позывной",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "who",
+          "name": "Дозорный",
+          "type": "character",
+          "initial": "hero14861ee8daef4250"
+        },
+        {
+          "id": "word",
+          "type": "string",
+          "name": "Новый позывной",
+          "initial": "Сойка"
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "stat",
+          "target": "@who",
+          "stat": "Позывной",
+          "statType": "string",
+          "mode": "set",
+          "value": {
+            "kind": "arg",
+            "id": "word"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a5f4b296823b54be3",
+      "cat": "",
+      "name": "Прочесть позывной",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "who",
+          "name": "Дозорный",
+          "type": "character",
+          "initial": "hero14861ee8daef4250"
+        }
+      ],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "stat",
+            "target": "@who",
+            "stat": "Позывной",
+            "statType": "string"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a1da4615cc2224c2a",
+      "cat": "",
+      "name": "Отметить старшую",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "stat",
+          "target": "hero14861ee8daef4250",
+          "stat": "Позывной",
+          "statType": "string",
+          "mode": "append",
+          "value": {
+            "kind": "val",
+            "v": " · старшая"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a61f83d861dc548ee",
+      "cat": "",
+      "name": "Передать позывной Льву",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "stat",
+          "target": "heroabf4c72f97c744b8",
+          "stat": "Позывной",
+          "statType": "string",
+          "mode": "set",
+          "value": {
+            "kind": "fn",
+            "id": "a5f4b296823b54be3",
+            "args": {
+              "who": {
+                "kind": "val",
+                "v": "hero14861ee8daef4250"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ad53d352cf0e54a45",
+      "cat": "",
+      "name": "Цена повышения",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "who",
+          "name": "Дозорный",
+          "type": "character",
+          "initial": "hero755792794f2648e1"
+        }
+      ],
+      "locals": [],
+      "returns": "number",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "stat",
+            "target": "@who",
+            "stat": ":level",
+            "statType": "number"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_minute",
+      "cat": "Время",
+      "name": "Пропустить минуты",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "amount",
+          "name": "Количество",
+          "type": "number",
+          "initial": 1
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "minute",
+          "values": {
+            "amount": {
+              "kind": "arg",
+              "id": "amount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_hour",
+      "cat": "Время",
+      "name": "Пропустить часы",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "amount",
+          "name": "Количество",
+          "type": "number",
+          "initial": 1
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "hour",
+          "values": {
+            "amount": {
+              "kind": "arg",
+              "id": "amount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_day",
+      "cat": "Время",
+      "name": "Пропустить дни",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "amount",
+          "name": "Количество",
+          "type": "number",
+          "initial": 1
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "day",
+          "values": {
+            "amount": {
+              "kind": "arg",
+              "id": "amount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_next",
+      "cat": "Время",
+      "name": "Перейти ко времени суток",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "hour",
+          "name": "Час",
+          "type": "number",
+          "initial": 8
+        },
+        {
+          "id": "minute",
+          "name": "Минута",
+          "type": "number",
+          "initial": 0
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "next",
+          "values": {
+            "hour": {
+              "kind": "arg",
+              "id": "hour"
+            },
+            "minute": {
+              "kind": "arg",
+              "id": "minute"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_set",
+      "cat": "Время",
+      "name": "Установить дату и время",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "year",
+          "name": "Год",
+          "type": "number",
+          "initial": 1
+        },
+        {
+          "id": "month",
+          "name": "Месяц",
+          "type": "number",
+          "initial": 1
+        },
+        {
+          "id": "day",
+          "name": "День",
+          "type": "number",
+          "initial": 1
+        },
+        {
+          "id": "hour",
+          "name": "Час",
+          "type": "number",
+          "initial": 8
+        },
+        {
+          "id": "minute",
+          "name": "Минута",
+          "type": "number",
+          "initial": 0
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "set",
+          "values": {
+            "year": {
+              "kind": "arg",
+              "id": "year"
+            },
+            "month": {
+              "kind": "arg",
+              "id": "month"
+            },
+            "day": {
+              "kind": "arg",
+              "id": "day"
+            },
+            "hour": {
+              "kind": "arg",
+              "id": "hour"
+            },
+            "minute": {
+              "kind": "arg",
+              "id": "minute"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_date",
+      "cat": "Время",
+      "name": "Получить · Дата",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "date"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_time",
+      "cat": "Время",
+      "name": "Получить · Время",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "time"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_week",
+      "cat": "Время",
+      "name": "Получить · Название дня недели",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "week"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_period",
+      "cat": "Время",
+      "name": "Получить · Время суток",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "period"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_full",
+      "cat": "Время",
+      "name": "Получить · Дата и время",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "full"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_monthName",
+      "cat": "Время",
+      "name": "Получить · Название месяца",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "monthName"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_elapsed",
+      "cat": "Время",
+      "name": "Получить · Прошло минут",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "number",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "ref",
+            "id": "clock_elapsed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_sha256",
+      "cat": "Текст",
+      "name": "SHA-256",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "text",
+          "type": "string",
+          "name": "Текст",
+          "initial": ""
+        }
+      ],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "hash",
+            "value": {
+              "kind": "arg",
+              "id": "text"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s8b65175a67164b7b",
+      "name": "Смена караула",
+      "x": 0,
+      "y": 0,
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Впишите позывной в журнал. Затем отметьте старшую смены или передайте её позывной Льву.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "input",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "id": "",
+          "key": "aliasInput",
+          "save": false,
+          "type": "string",
+          "initial": "Сова",
+          "label": "Новый позывной Миры",
+          "placeholder": "",
+          "maxLength": 36,
+          "required": true,
+          "multiline": false,
+          "confirm": [
+            {
+              "id": "abc2aa4d82c73401d",
+              "args": {
+                "who": {
+                  "kind": "val",
+                  "v": "hero14861ee8daef4250"
+                },
+                "word": {
+                  "kind": "field",
+                  "id": "aliasInput"
+                }
+              }
+            }
+          ],
+          "confirmName": "Записать"
+        },
+        {
+          "kind": "grid",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "blocks": [
+            {
+              "kind": "button",
+              "when": {
+                "kind": "group",
+                "mode": "all",
+                "not": false,
+                "children": []
+              },
+              "name": "Назначить Миру старшей",
+              "to": "",
+              "calls": [
+                "a1da4615cc2224c2a"
+              ],
+              "style": "",
+              "enabled": {
+                "kind": "group",
+                "mode": "all",
+                "not": true,
+                "children": [
+                  {
+                    "kind": "rule",
+                    "op": "contains",
+                    "left": {
+                      "kind": "stat",
+                      "target": "hero14861ee8daef4250",
+                      "stat": "Позывной",
+                      "statType": "string"
+                    },
+                    "right": {
+                      "kind": "val",
+                      "v": " · старшая"
+                    }
+                  }
+                ]
+              },
+              "submit": false
+            },
+            {
+              "kind": "button",
+              "when": {
+                "kind": "group",
+                "mode": "all",
+                "not": false,
+                "children": []
+              },
+              "name": "Передать позывной Льву",
+              "to": "",
+              "calls": [
+                "a61f83d861dc548ee"
+              ],
+              "style": "",
+              "enabled": {
+                "kind": "group",
+                "mode": "all",
+                "not": false,
+                "children": []
+              },
+              "submit": false
+            }
+          ],
+          "name": "",
+          "columns": 2,
+          "style": ""
+        },
+        {
+          "kind": "text",
+          "text": "Мира ведёт ночной дозор. Лев остаётся у ворот.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": [
+              {
+                "kind": "rule",
+                "op": "contains",
+                "left": {
+                  "kind": "stat",
+                  "target": "hero14861ee8daef4250",
+                  "stat": "Позывной",
+                  "statType": "string"
+                },
+                "right": {
+                  "kind": "val",
+                  "v": " · старшая"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "status",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "id": "hero14861ee8daef4250",
+          "allow": true
+        },
+        {
+          "kind": "status",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "id": "heroabf4c72f97c744b8",
+          "allow": true
+        },
+        {
+          "kind": "text",
+          "text": "Оба дозорных созданы по одному шаблону. Минимум зоркости равен уровню, максимум на два выше. Каждый шаг стоит столько очков, сколько уровней у самого дозорного.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        }
+      ],
+      "enter": [],
+      "exit": [],
+      "background": ""
+    }
+  ],
+  "rightbar": [],
+  "styles": [],
+  "defaultStyle": "",
+  "characters": [
+    {
+      "id": "hero755792794f2648e1",
+      "cat": "",
+      "name": "Дозорный",
+      "desc": "",
+      "image": "",
+      "role": "template",
+      "active": "",
+      "stats": [
+        {
+          "id": "p14c7dbc195b141a7",
+          "visible": true,
+          "up": false,
+          "cost": {
+            "kind": "val",
+            "v": 1
+          }
+        },
+        {
+          "id": "pa3212502431744e0",
+          "visible": true,
+          "up": true,
+          "cost": {
+            "kind": "fn",
+            "id": "ad53d352cf0e54a45",
+            "args": {
+              "who": {
+                "kind": "val",
+                "v": "hero755792794f2648e1"
+              }
+            }
+          }
+        }
+      ],
+      "showDesc": true,
+      "showImage": true,
+      "showLevel": true,
+      "showPoints": true,
+      "level": "pbaf55b79fada45f7",
+      "points": "p6f7d0525681a4565"
+    },
+    {
+      "id": "hero14861ee8daef4250",
+      "cat": "",
+      "name": "Мира",
+      "desc": "",
+      "image": "",
+      "role": "npc",
+      "active": "",
+      "stats": [
+        {
+          "id": "pd0a1276bd22c4988",
+          "visible": true,
+          "up": false,
+          "cost": {
+            "kind": "val",
+            "v": 1
+          }
+        },
+        {
+          "id": "p3126b7e854f44f08",
+          "visible": true,
+          "up": true,
+          "cost": {
+            "kind": "fn",
+            "id": "ad53d352cf0e54a45",
+            "args": {
+              "who": {
+                "kind": "val",
+                "v": "hero14861ee8daef4250"
+              }
+            }
+          }
+        }
+      ],
+      "showDesc": true,
+      "showImage": true,
+      "showLevel": true,
+      "showPoints": true,
+      "level": "pf2c5e70e6bee4462",
+      "points": "p58e76618a6034147"
+    },
+    {
+      "id": "heroabf4c72f97c744b8",
+      "cat": "",
+      "name": "Лев",
+      "desc": "",
+      "image": "",
+      "role": "npc",
+      "active": "",
+      "stats": [
+        {
+          "id": "p2c54d62de01d4d25",
+          "visible": true,
+          "up": false,
+          "cost": {
+            "kind": "val",
+            "v": 1
+          }
+        },
+        {
+          "id": "p3a75911d10654189",
+          "visible": true,
+          "up": true,
+          "cost": {
+            "kind": "fn",
+            "id": "ad53d352cf0e54a45",
+            "args": {
+              "who": {
+                "kind": "val",
+                "v": "heroabf4c72f97c744b8"
+              }
+            }
+          }
+        }
+      ],
+      "showDesc": true,
+      "showImage": true,
+      "showLevel": true,
+      "showPoints": true,
+      "level": "pfb0e66e63e2a402a",
+      "points": "p9286c9c90f2b4648"
+    }
+  ],
+  "main": "mainStore",
+  "stores": [
+    {
+      "id": "mainStore",
+      "cat": "",
+      "name": "Основное",
+      "desc": "",
+      "owner": "",
+      "stock": {},
+      "count": null,
+      "weight": null,
+      "volume": null
+    }
+  ],
+  "calendar": {
+    "minutes": 60,
+    "hours": 24,
+    "leap": true,
+    "week": [
+      "Понедельник",
+      "Вторник",
+      "Среда",
+      "Четверг",
+      "Пятница",
+      "Суббота",
+      "Воскресенье"
+    ],
+    "months": [
+      {
+        "name": "Январь",
+        "days": 31
+      },
+      {
+        "name": "Февраль",
+        "days": 28
+      },
+      {
+        "name": "Март",
+        "days": 31
+      },
+      {
+        "name": "Апрель",
+        "days": 30
+      },
+      {
+        "name": "Май",
+        "days": 31
+      },
+      {
+        "name": "Июнь",
+        "days": 30
+      },
+      {
+        "name": "Июль",
+        "days": 31
+      },
+      {
+        "name": "Август",
+        "days": 31
+      },
+      {
+        "name": "Сентябрь",
+        "days": 30
+      },
+      {
+        "name": "Октябрь",
+        "days": 31
+      },
+      {
+        "name": "Ноябрь",
+        "days": 30
+      },
+      {
+        "name": "Декабрь",
+        "days": 31
+      }
+    ],
+    "start": {
+      "year": 1,
+      "month": 1,
+      "day": 1,
+      "hour": 8,
+      "minute": 0,
+      "weekday": 1
+    },
+    "ids": {
+      "year": "clock_year",
+      "month": "clock_month",
+      "day": "clock_day",
+      "hour": "clock_hour",
+      "minute": "clock_minute",
+      "weekday": "clock_weekday",
+      "elapsed": "clock_elapsed"
+    }
+  }
+}

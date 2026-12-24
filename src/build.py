@@ -49,4 +49,4 @@ app = (
             ),
         )
     )
-(out / "Pereplet-2.1.1.html").write_text(app, encoding="utf8")
+(out / "Pereplet-2.1.2.html").write_text(app, encoding="utf8")

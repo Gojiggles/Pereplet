@@ -158,7 +158,7 @@ function loadProject(obj, ask = true, stored = null, autoSave = true) {
   lastField = null;
   render(true);
   if (autoSave) backup();
-  if (old) toast(tr('Проект обновлён до версии 2.1.1. Сохраните новую копию.'));
+  if (old) toast(tr('Проект обновлён до версии 2.1.2. Сохраните новую копию.'));
 }
 function go(k, id) {
   area = k;

@@ -14,7 +14,7 @@ function objectName(o) {
 function localizeDocument() {
   document.documentElement.lang = uiLang;
   document.title =
-    uiLang === 'en' ? 'Pereplet 2.1.1 · Text RPG editor' : 'Переплёт 2.1.1 · Конструктор текстовых RPG';
+    uiLang === 'en' ? 'Pereplet 2.1.2 · Text RPG editor' : 'Переплёт 2.1.2 · Конструктор текстовых RPG';
 }
 localizeDocument();
 function setLanguage(lang) {

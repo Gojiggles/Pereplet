@@ -276,7 +276,14 @@ function duplicateBlocks(o) {
   return o;
 }
 function statParam(c, name, initial) {
-  const p = { ...make.params(), name, cat: 'Персонажи/' + c.name, initial, min: val(0) };
+  const p = {
+    ...make.params(),
+    name,
+    cat: 'Персонажи/' + c.name,
+    type: typeof initial,
+    initial,
+    min: typeof initial === 'number' ? val(0) : null,
+  };
   P.params.unshift(p);
   return p.id;
 }
@@ -294,12 +301,33 @@ function setupCharacter(c, template) {
     map.set(id, p.id);
     P.params.unshift(p);
   }
-  const remap = (v) => {
-    if (!v || typeof v !== 'object') return;
-    if (map.has(v.id)) v.id = map.get(v.id);
-    Object.values(v).forEach(remap);
-  };
-  for (const id of map.values()) remap(by(P.params, id));
+
+  // Walk expressions, not arbitrary strings. Literal text can legally equal an object ID.
+  function remap(e) {
+    if (!e || typeof e !== 'object') return;
+    if (e.kind === 'ref' && map.has(e.id)) e.id = map.get(e.id);
+    if (e.kind === 'stat' && e.target === template.id) e.target = c.id;
+    if (['qty', 'metric'].includes(e.kind) && e.store === '!' + template.id) e.store = '!' + c.id;
+    if (e.kind === 'fn') {
+      const fn = by(P.actions, e.id);
+      for (const input of fn?.inputs || []) {
+        if (!['character', 'store'].includes(input.type)) continue;
+        const given = e.args?.[input.id];
+        const prefix = input.type === 'store' ? '!' : '';
+        const prev = given === undefined ? input.initial : given.kind === 'val' ? given.v : null;
+        // Materialise inherited defaults on this call only, leaving the shared function intact.
+        if (prev === prefix + template.id) (e.args ??= {})[input.id] = val(prefix + c.id);
+      }
+      for (const arg of Object.values(e.args || {})) remap(arg);
+      return;
+    }
+    for (const key of ['a', 'b', 'value']) remap(e[key]);
+  }
+  for (const id of map.values()) {
+    const p = by(P.params, id);
+    remap(p.min);
+    remap(p.max);
+  }
   Object.assign(c, {
     role: 'npc',
     level: map.get(template.level),
@@ -312,5 +340,8 @@ function setupCharacter(c, template) {
     showLevel: template.showLevel,
     showPoints: template.showPoints,
   });
-  remap(c.stats);
+  for (const r of c.stats) {
+    r.id = map.get(r.id) ?? r.id;
+    remap(r.cost);
+  }
 }

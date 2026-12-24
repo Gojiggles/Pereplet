@@ -2,7 +2,7 @@ from pathlib import Path
 import hashlib, json, os, tempfile
 from playwright.sync_api import sync_playwright
 base_dir=Path(__file__).resolve().parents[1]/"docs"
-base=(base_dir/"Pereplet-2.1.1.html").as_uri()
+base=(base_dir/"Pereplet-2.1.2.html").as_uri()
 tmp=tempfile.TemporaryDirectory()
 os.chdir(tmp.name)
 Path("testgames").mkdir()

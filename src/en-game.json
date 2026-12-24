@@ -141,5 +141,7 @@
   "Потяните границу. Двойной щелчок сбрасывает размер.": "Drag to resize. Double-click to reset.",
   "Высота списка предметов": "Item list height",
   "Ширина списка предметов": "Item list width",
-  "Цена за штуку": "Unit price"
+  "Цена за штуку": "Unit price",
+  "Неверный тип характеристики": "Incorrect stat type",
+  "Слишком длинная текстовая характеристика": "Text stat is too long"
 }
