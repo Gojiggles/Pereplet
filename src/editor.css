@@ -952,34 +952,6 @@ iframe {
 .nested .hint {
   margin: 6px 0 1px;
 }
-#grip {
-  position: relative;
-  flex: 0 0 7px;
-  cursor: ew-resize;
-  touch-action: none;
-  z-index: 6;
-  background: var(--panel);
-  border-left: 1px solid var(--border);
-}
-#grip::after {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: calc(50% - 25px);
-  width: 3px;
-  height: 50px;
-  background: #656782;
-  border-radius: 4px;
-}
-#grip:hover::after,
-#grip:focus-visible::after,
-.resizing #grip::after {
-  background: var(--accent);
-}
-.resizing {
-  cursor: ew-resize;
-  user-select: none;
-}
 #grip + .inspector {
   border-left: none;
 }
@@ -1314,4 +1286,139 @@ iframe {
   flex: none;
   accent-color: var(--violet);
   margin: 0;
+}
+nav button {
+  min-height: clamp(50px, 9vh, 72px);
+  gap: 4px;
+  padding: 5px 0;
+}
+.catalog > div:not(.row) {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 0 12px;
+}
+.catalog .hint {
+  margin: 2px 10px;
+}
+.catalog .row {
+  position: sticky;
+  bottom: 0;
+  background: #202230;
+  padding-block: 10px;
+}
+.sceneCard[data-kind='button'] > details {
+  border-left: 3px solid #9d88ff;
+}
+.sceneCard[data-kind='input'] > details {
+  border-left: 3px solid #61c4bb;
+}
+.sceneCard[data-kind='sample'] > details,
+.sceneCard[data-kind='grid'] > details {
+  border-left: 3px solid #dfa361;
+}
+.sceneCard details summary > span {
+  overflow-wrap: anywhere;
+}
+.sceneCard .sceneCard .inner,
+.nested .nested {
+  padding-inline: 7px;
+}
+.blockAdd {
+  padding-bottom: 10px;
+}
+.inspector .row label {
+  min-width: min(145px, 100%);
+}
+.inspector .row select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#main {
+  position: relative;
+}
+#main > .ppGrip:not(.readingGrip),
+#navGrip {
+  border-inline: 1px solid var(--border);
+  background-color: var(--panel);
+}
+#main > .readingGrip {
+  position: absolute;
+  top: 16%;
+  height: 76%;
+  z-index: 6;
+}
+#nav.compact button {
+  font-size: 0;
+  gap: 0;
+  min-height: 46px;
+}
+#nav.roomy button {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 9px 12px;
+  min-height: 44px;
+  gap: 10px;
+  font-size: 14px;
+}
+.list.tight {
+  padding: 12px 10px 0;
+}
+.list.tight .line,
+.list.tight .folderActions {
+  flex-wrap: wrap;
+}
+.list.tight .line h2 {
+  font-size: 15px;
+}
+.list.tight .line .accent {
+  font-size: 13px;
+  padding: 6px;
+}
+.list.tight .entry {
+  padding: 9px 4px;
+  gap: 7px;
+}
+.list.tight .entryIcon {
+  width: 30px;
+  height: 30px;
+}
+.inspector.full .settings,
+.inspector.narrow.expanded :is(.pad, .refs) {
+  max-width: var(--reading, 100%);
+  padding-inline: 26px;
+}
+#main > .inspector:not(.narrow):not(.full) :is(.pad, .refs) {
+  max-width: none;
+}
+#modal[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-width: 96vw;
+  max-height: 96dvh;
+}
+#modal > .modalHead {
+  flex: none;
+}
+#modal > .report {
+  max-height: none;
+  flex: 1;
+  min-height: 0;
+}
+#modal.wide iframe {
+  min-height: 0;
+  flex: 1;
+}
+#modal.wide > .ppGrip {
+  background-color: var(--panel);
+}
+#modal.wide > .ppRight {
+  inset: 55px 0 10px auto;
+}
+#modal.wide > .ppBottom {
+  inset: auto 10px 0 0;
+}
+#modal.wide iframe {
+  width: calc(100% - 11px);
+  margin-bottom: 11px;
 }

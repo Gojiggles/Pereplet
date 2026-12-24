@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pereplet · Переплёт</title>
+<title>Pereplet 2.1.1 · Переплёт</title>
 <meta name="description" content="Create branching text RPGs without code. Open Pereplet, download the offline editor, or play Lights of the Pass.">
 <style>
 * {box-sizing:border-box}
@@ -37,7 +37,7 @@ html[lang=en] [lang=ru],html[lang=ru] [lang=en] {display:none}
 <body>
 <main>
 <header>
-<div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C8 4 5 4 2 4v15q5 0 10 2 5-2 10-2V4q-5 0-10 3v14M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg><span lang="en">Pereplet</span><span lang="ru">Переплёт</span><small>1.6</small></div>
+<div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 7C8 4 5 4 2 4v15q5 0 10 2 5-2 10-2V4q-5 0-10 3v14M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></svg><span lang="en">Pereplet</span><span lang="ru">Переплёт</span><small>2.1.1</small></div>
 <div class="languages"><button data-lang="ru" aria-label="Русский">RU</button><button data-lang="en" aria-label="English">EN</button></div>
 </header>
 <h1 lang="en">Build a text RPG without writing code</h1>
@@ -45,24 +45,29 @@ html[lang=en] [lang=ru],html[lang=ru] [lang=en] {display:none}
 <p lang="en">Connect scenes, set conditions and build an inventory. Export a standalone SugarCube 2 game. To work offline, download the editor and open the HTML file in your browser.</p>
 <p lang="ru">Свяжите сцены, настройте условия и наполните инвентарь. Экспортируйте игру в HTML на SugarCube 2. Для работы без интернета скачайте редактор и откройте файл в браузере.</p>
 <div class="actions">
-<a class="primary" href="Pereplet.html"><span lang="en">Open editor</span><span lang="ru">Открыть редактор</span> →</a>
-<a href="Pereplet.html" download="Pereplet-1.6.html">↓ <span lang="en">Download HTML</span><span lang="ru">Скачать HTML</span></a>
-<small>Chrome · Firefox</small>
+<a class="primary" href="Pereplet-2.1.1.html"><span lang="en">Open editor</span><span lang="ru">Открыть редактор</span> →</a>
+<a href="Pereplet-2.1.1.html" download="Pereplet-2.1.1.html">↓ <span lang="en">Download HTML</span><span lang="ru">Скачать HTML</span></a>
+<small>SugarCube 2.37.3</small>
 </div>
 <section>
 <img src="pass.png" alt="">
 <div>
+<small lang="en">New in 2.1.1 · Russian demo</small><small lang="ru">Демоигра версии 2.1.1</small>
+<h2>Северная переправа</h2>
+<nav><a href="Crossing-2.1.1.html">▶ <span lang="ru">Играть</span><span lang="en">Play</span></a><a download href="demos/Crossing.json">↓ JSON</a></nav>
+</div></section>
+<section style="display:block;margin-top:16px"><div>
 <small lang="en">Play the demo</small><small lang="ru">Попробовать демоигру</small>
 <h2 lang="en">Lights of the Pass</h2><h2 lang="ru">Огни перевала</h2>
 <nav><a href="Ogni.html" hreflang="ru">▶ Русский</a><a href="Lights-of-the-Pass.html" hreflang="en">▶ English</a></nav>
 </div>
 </section>
 <section style="display:block;margin-top:16px"><div>
-<small lang="en">Try arguments, loops and player input</small><small lang="ru">Попробуйте аргументы, циклы и ввод данных</small>
+<small lang="en">Try arguments, loops and player input</small><small lang="ru">Аргументы, циклы и ввод данных</small>
 <h2 lang="en">Training yard</h2><h2 lang="ru">Тренировочный двор</h2>
 <nav><a href="Training.html" hreflang="ru">▶ Русский</a><a href="Training-en.html" hreflang="en">▶ English</a></nav>
 </div></section>
-<footer lang="en">For the English demo in the editor, select EN, then the project name → Open example.</footer>
+<footer lang="en">In the editor, open the book menu next to the title to browse the demos.</footer>
 <footer lang="ru">Редактор хранит автокопию в браузере. Чтобы перенести проект на другое устройство, сохраните JSON или ZIP.</footer>
 </main>
 <script>
@@ -75,7 +80,7 @@ for(const b of controls)b.onclick=()=>{
  language(b.dataset.lang);
  try{localStorage.setItem('pereplet.ui.language',b.dataset.lang)}catch{}
 };
-let preferred=navigator.language.startsWith('ru')?'ru':'en';
+let preferred=/^(ru|uk)/i.test(navigator.language)?'ru':'en';
 try{const lang=localStorage.getItem('pereplet.ui.language');if(['en','ru'].includes(lang))preferred=lang}catch{}
 language(preferred);
 document.querySelector('a.primary').addEventListener('click',()=>{

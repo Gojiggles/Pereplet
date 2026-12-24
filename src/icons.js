@@ -1,5 +1,7 @@
 // 24px line icons
 const paths = {
+  characters: 'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21v-2a8 6 0 0 1 16 0v2z',
+  stores: 'M3 9V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v14H3zM3 10h18M10 10v4h4v-4',
   folder: 'M3 6h7l2 2h9v12H3zM3 10h18',
   assets: 'M3 5h7l2 2h9v13H3zM6 16l4-4 3 3 2-2 3 3M16 10h1',
   animation: 'M4 3h16v15H4zM2 7v14h15M10 7l5 3-5 3z',

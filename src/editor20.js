@@ -1,0 +1,758 @@
+const activeList = () =>
+  P.characters
+    .filter((c) => c.role !== 'template')
+    .map((c) => ['!' + c.id, tr('Активное · ') + c.name]);
+function targets(t, scope = true) {
+  return [
+    ...(scope ? localList(t).map(([id, n]) => ['@' + id, tr('Аргумент · ') + n]) : []),
+    ...(t === 'store' ? activeList() : []),
+    ...named(P[entities[t]]),
+  ];
+}
+function storeUI(o, key = 'store', title = tr('Хранилище')) {
+  return select(o[key] || P.main, targets('store'), (v) => (o[key] = v), title);
+}
+const statsList = () => [
+  [':level', tr('Уровень')],
+  [':points', tr('Свободные очки')],
+  ...[
+    ...new Set(
+      P.characters.flatMap((c) =>
+        c.stats
+          .map((r) => by(P.params, r.id))
+          .filter((p) => p?.type === 'number')
+          .map((p) => p.name),
+      ),
+    ),
+  ].map((n) => [n, n]),
+];
+const statUI = (o) =>
+  row(
+    pick(o, 'target', targets('character'), tr('Персонаж')),
+    pick(o, 'stat', statsList(), tr('Характеристика по имени')),
+  );
+const fieldType = (b) => (b.save === false ? b.type : by(P.params, b.id)?.type);
+const inputOptions = (t) =>
+  P.scenes.flatMap((s) =>
+    flatBlocks(s)
+      .filter((b) => b.kind === 'input' && fieldType(b) === t)
+      .map((b) => [b.key, s.name + ' · ' + (b.label || by(P.params, b.id)?.name || b.key)]),
+  );
+function valueType(e) {
+  if (e.kind === 'arg') return by(localInputs(), e.id)?.type;
+  if (e.kind === 'val') return typeof e.v;
+  if (e.kind === 'fn') return by(P.actions, e.id)?.returns;
+  if (e.kind === 'field') {
+    const b = fieldList(P).find((x) => x.key === e.id);
+    return b && fieldType(b);
+  }
+  if (e.kind === 'ref') return by(P.params, e.id)?.type;
+  if (['hash', 'date', 'scene'].includes(e.kind)) return 'string';
+  return 'number';
+}
+function exprUI(o, k, t = 'number', limit = false, written = null) {
+  const e = o[k],
+    kind = e?.kind || 'none',
+    entity = entities[t];
+  const fns = named(P.actions.filter((a) => a.returns === t && a !== current()));
+  const choices = {
+    ...(limit ? { none: tr('Без ограничения') } : {}),
+    val: entity ? tr('Выбрать объект') : tr('Значение'),
+  };
+  if (!entity)
+    Object.assign(choices, {
+      ref: tr('Параметр'),
+      field: tr('Поле ввода'),
+      fn: tr('Результат функции'),
+    });
+  if (localList(t).length) choices.arg = tr('Аргумент / локальная');
+  if (t === 'string')
+    Object.assign(choices, {
+      scene: tr('Название сцены'),
+      date: tr('Формат календаря'),
+      hash: 'SHA-256',
+    });
+  if (t === 'number')
+    Object.assign(choices, {
+      qty: tr('Кол-во предмета'),
+      calc: tr('Выражение'),
+      ...(!limit ? { random: tr('Случайное') } : {}),
+      metric: tr('Вместимость'),
+      stat: tr('Характеристика'),
+    });
+  const source = select(kind, choices, (v) => {
+    o[k] = {
+      none: null,
+      arg: { kind: v, id: localList(t)[0]?.[0] || '' },
+      scene: { kind: v, id: P.start },
+      val: val(entity ? named(P[entity])[0]?.[0] || '' : blank(t)),
+      ref: ref(ps(t)[0]?.[0] || ''),
+      field: { kind: v, id: inputOptions(t)[0]?.[0] || '' },
+      fn: { kind: v, id: fns[0]?.[0] || '' },
+      qty: { kind: v, id: P.items[0]?.id || '', store: P.main },
+      stat: { kind: v, target: P.characters[0]?.id || '', stat: ':level' },
+      metric: { kind: v, store: P.main, metric: 'weight' },
+      date: { kind: v, format: 'full' },
+      hash: { kind: v, value: val('') },
+      calc: { kind: v, op: 'add', a: val(), b: val(1) },
+      random: { kind: v, a: val(), b: val(1) },
+    }[v];
+    written?.();
+  });
+  if (kind === 'none') return source;
+  if (kind === 'val')
+    return row(
+      source,
+      entity
+        ? select(e.v, targets(t, false), (v) => {
+            e.v = v;
+            written?.();
+          })
+        : lit(e, 'v', t, '', written),
+    );
+  if (kind === 'fn')
+    return (
+      '<div class="nested">' +
+      row(
+        source,
+        select(e.id, fns, (v) => {
+          e.id = v;
+          delete e.args;
+        }),
+      ) +
+      bindingsUI(e) +
+      (!fns.length ? hint(tr('Создайте функцию с этим типом результата')) : '') +
+      '</div>'
+    );
+  if (kind === 'field')
+    return (
+      row(source, pick(e, 'id', inputOptions(t))) +
+      (!inputOptions(t).length ? hint(tr('Добавьте поле нужного типа в сцену')) : '')
+    );
+  if (kind === 'stat') return source + statUI(e);
+  if (kind === 'hash') return source + exprUI(e, 'value', 'string');
+  if (kind === 'date') return row(source, pick(e, 'format', timeFormats));
+  if (kind === 'metric') return row(source, pick(e, 'metric', metrics)) + storeUI(e);
+  if (kind === 'qty') return row(source, pick(e, 'id', targets('item'))) + storeUI(e);
+  if (['ref', 'arg', 'scene'].includes(kind))
+    return row(
+      source,
+      pick(e, 'id', kind === 'arg' ? localList(t) : kind === 'scene' ? named(P.scenes) : ps(t)),
+    );
+  return (
+    '<div class="nested">' +
+    row(source, kind === 'calc' ? pick(e, 'op', math) : tr('Случайное целое')) +
+    hint(kind === 'calc' ? tr('Слева') : tr('От')) +
+    exprUI(e, 'a') +
+    hint(kind === 'calc' ? tr('Справа') : tr('До включительно')) +
+    exprUI(e, 'b') +
+    '</div>'
+  );
+}
+function ruleUI(r, g, i) {
+  const t = valueType(r.left) || 'number';
+  const ops =
+    t === 'number'
+      ? { ...(r.left.kind === 'qty' ? { has: tr('Есть в хранилище') } : {}), ...compare }
+      : {
+          eq: compare.eq,
+          ne: compare.ne,
+          ...(t === 'string'
+            ? {
+                contains: tr('Содержит'),
+                excludes: tr('Не содержит'),
+                hash: tr('Хеш совпадает'),
+                notHash: tr('Хеш не совпадает'),
+              }
+            : {}),
+        };
+  const hash = ['hash', 'notHash'].includes(r.op);
+  return (
+    '<div class="nested">' +
+    row(
+      select(
+        t,
+        types,
+        (v) => {
+          r.left = val(blank(v));
+          r.right = val(blank(v));
+          r.op = 'eq';
+        },
+        tr('Тип сравнения'),
+      ),
+      tools(g.children, i),
+    ) +
+    exprUI(r, 'left', t, false, () => {
+      if (r.op === 'has' && r.left.kind !== 'qty') r.op = 'eq';
+    }) +
+    pick(r, 'op', ops) +
+    (r.op === 'has' ? '' : exprUI(r, 'right', t)) +
+    (t === 'string'
+      ? row(
+          boolChoice(r.sensitive !== false, tr('Учитывать регистр'), (v) => (r.sensitive = v)),
+          boolChoice(!!r.trim, tr('Убрать пробелы по краям'), (v) => (r.trim = v)),
+        )
+      : '') +
+    (hash ? button(tr('Получить и подставить SHA-256'), 'settings', () => hashDialog(r), 'link') : '') +
+    '</div>'
+  );
+}
+function functionUI(a) {
+  return (
+    section(
+      tr('Результат'),
+      pick(a, 'returns', { '': tr('Действие без результата'), ...types }, tr('Тип возврата')) +
+        (a.returns
+          ? hint(
+              tr(
+                'Завершите все ветви операцией «Вернуть значение». Функция может менять только локальные переменные.',
+              ),
+            )
+          : ''),
+    ) +
+    inputsUI(a) +
+    section(
+      tr('Локальные переменные'),
+      (a.locals || [])
+        .map((x, i) =>
+          row(
+            field(x, 'name', tr('Имя')),
+            select(
+              x.type,
+              types,
+              (v) => {
+                x.type = v;
+                x.initial = blank(v);
+              },
+              tr('Тип'),
+            ),
+            lit(x, 'initial', x.type, tr('В начале')),
+            tools(a.locals, i, false),
+          ),
+        )
+        .join('') +
+        addBtn(tr('Локальная переменная'), () =>
+          (a.locals ??= []).push({ id: uid('local'), name: tr('Итог'), type: 'number', initial: 0 }),
+        ),
+    )
+  );
+}
+const clockUnits = {
+  get minute() {
+    return tr('Пропустить минуты');
+  },
+  get hour() {
+    return tr('Пропустить часы');
+  },
+  get day() {
+    return tr('Пропустить дни');
+  },
+  get next() {
+    return tr('Перейти ко времени суток');
+  },
+  get set() {
+    return tr('Установить дату и время');
+  },
+};
+function extraOp(k) {
+  const x = current()?.locals?.[0],
+    store = P.main,
+    id = P.items[0]?.id || '',
+    target = P.characters[0]?.id || '';
+  return {
+    return: { kind: k, value: val(blank(current()?.returns)) },
+    local: { kind: k, id: x?.id || '', mode: 'set', value: val(blank(x?.type || 'number')) },
+    move: { kind: k, store, id, dest: P.stores[1]?.id || store, value: val(1) },
+    active: { kind: k, target, store },
+    stat: { kind: k, target, stat: ':level', mode: 'sub', value: val(1) },
+    clock: { kind: k, unit: 'minute', values: { amount: val(1) } },
+  }[k];
+}
+function extraOpUI(o) {
+  const numbers = {
+    set: tr('Установить'),
+    add: tr('Прибавить'),
+    sub: tr('Вычесть'),
+    mul: tr('Умножить'),
+    div: tr('Разделить'),
+  };
+  switch (o.kind) {
+    case 'return':
+      return exprUI(o, 'value', current().returns || 'number');
+    case 'local': {
+      const a = current().locals || [],
+        t = by(a, o.id)?.type || 'number';
+      return (
+        row(
+          select(o.id, named(a), (v) => {
+            o.id = v;
+            o.mode = 'set';
+            o.value = val(blank(by(a, v).type));
+          }),
+          pick(o, 'mode', t === 'number' ? numbers : { set: tr('Установить') }),
+        ) + exprUI(o, 'value', t)
+      );
+    }
+    case 'stat':
+      return statUI(o) + pick(o, 'mode', numbers) + exprUI(o, 'value');
+    case 'move':
+      return (
+        pick(o, 'id', targets('item'), tr('Предмет')) +
+        row(storeUI(o, 'store', tr('Откуда')), storeUI(o, 'dest', tr('Куда'))) +
+        exprUI(o, 'value')
+      );
+    case 'active':
+      return pick(o, 'target', targets('character'), tr('Персонаж')) + storeUI(o);
+    case 'clock':
+      return (
+        select(o.unit, clockUnits, (v) => {
+          o.unit = v;
+          o.values = Object.fromEntries(
+            (v === 'set'
+              ? ['year', 'month', 'day', 'hour', 'minute']
+              : v === 'next'
+                ? ['hour', 'minute']
+                : ['amount']
+            ).map((k) => [k, val(P.calendar.start[k] ?? 1)]),
+          );
+        }) +
+        Object.keys(o.values)
+          .map((k) => hint(timeNames[k] || tr('Количество')) + exprUI(o.values, k))
+          .join('')
+      );
+    default:
+      return '';
+  }
+}
+function characterUI(c) {
+  const nums = named(P.params.filter((p) => p.type === 'number' && !p.system));
+  const statOptions = named(P.params.filter((p) => !p.system));
+
+  const owners = P.stores.filter((b) => b.owner === c.id);
+  return (
+    categoryUI(c) +
+    pick(c, 'role', { hero: tr('Игрок'), npc: tr('НПС'), template: tr('Шаблон') }, tr('Роль')) +
+    (c.role === 'template'
+      ? button(tr('Создать НПС по шаблону'), 'copy', () => create(true), 'outline') +
+        hint(tr('Копия получит независимые параметры. Назначьте ей своё хранилище.'))
+      : '') +
+    section(
+      tr('Портрет'),
+      selectMedia(c, 'image', 'image') +
+        (c.image
+          ? button(tr('Убрать портрет'), 'trash', () => edit(() => (c.image = '')), 'link')
+          : ''),
+    ) +
+    section(
+      tr('Статус'),
+      row(pick(c, 'level', nums, tr('Уровень')), pick(c, 'points', nums, tr('Свободные очки'))) +
+        row(
+          ...Object.entries({
+            showDesc: tr('Описание'),
+            showImage: tr('Портрет'),
+            showLevel: tr('Уровень'),
+            showPoints: tr('Очки'),
+          }).map(([k, n]) => boolChoice(c[k], n, (v) => (c[k] = v))),
+        ),
+    ) +
+    section(
+      tr('Характеристики'),
+      c.stats
+        .map((r, i) => {
+          const p = by(P.params, r.id);
+          return fold(
+            r,
+            'stat',
+            p?.name || tr('Выберите параметр'),
+            pick(r, 'id', statOptions, tr('Привязанный параметр')) +
+              (p
+                ? row(field(p, 'name', tr('Название')), lit(p, 'initial', p.type, tr('В начале')))
+                : '') +
+              boolChoice(r.visible, tr('Виден игроку'), (v) => (r.visible = v)) +
+              (p?.type === 'number'
+                ? fold(
+                    r,
+                    'limits',
+                    tr('Минимум и максимум'),
+                    hint(tr('Минимум')) +
+                      exprUI(p, 'min', 'number', true) +
+                      hint(tr('Максимум')) +
+                      exprUI(p, 'max', 'number', true),
+                  ) +
+                  boolChoice(r.up, tr('Повышать за очки'), (v) => (r.up = v)) +
+                  (r.up ? hint(tr('Стоимость шага +1')) + exprUI(r, 'cost') : '')
+                : '') +
+              (p ? button(tr('Открыть параметр'), 'params', () => go('params', p.id), 'link') : ''),
+            true,
+            tools(c.stats, i, false),
+          );
+        })
+        .join('') +
+        row(
+          addBtn(tr('Новая характеристика'), () =>
+            c.stats.push({
+              id: statParam(c, tr('Характеристика ') + (c.stats.length + 1), 0),
+              up: true,
+              visible: true,
+              cost: val(1),
+            }),
+          ),
+          addBtn(tr('Связать параметр'), () =>
+            c.stats.push({ id: '', visible: true, up: false, cost: val(1) }),
+          ),
+        ),
+    ) +
+    section(
+      tr('Хранилища'),
+      pick(
+        c,
+        'active',
+        [['', tr('Основное по умолчанию')], ...named(P.stores)],
+        tr('Активное в начале'),
+      ) +
+        owners.map((b) => button(b.name, 'stores', () => go('stores', b.id), 'link')).join('') +
+        addBtn(tr('Создать для персонажа'), () => {
+          let b = make.stores();
+          b.name = tr('Рюкзак · ') + c.name;
+          b.owner = c.id;
+          P.stores.push(b);
+          c.active = b.id;
+        }),
+    )
+  );
+}
+function stockUI(o) {
+  return (
+    Object.keys(o.stock)
+      .map((id) =>
+        row(
+          '<b>' + h(by(P.items, id)?.name || id) + '</b>',
+          field(o.stock, id, tr('Количество'), 'number'),
+          tool('trash', tr('Убрать'), () => edit(() => delete o.stock[id])),
+        ),
+      )
+      .join('') +
+    select(
+      '',
+      [['', tr('Добавить предмет…')], ...named(P.items.filter((i) => !Object.hasOwn(o.stock, i.id)))],
+      (id) => {
+        if (id) o.stock[id] = 1;
+      },
+    )
+  );
+}
+function storageUI(o) {
+  return (
+    categoryUI(o) +
+    pick(o, 'owner', [['', tr('Нет владельца')], ...named(P.characters)], tr('Владелец')) +
+    section(
+      tr('Ограничения'),
+      Object.entries(limits)
+        .map(([k, n]) => hint(n) + exprUI(o, k, 'number', true))
+        .join(''),
+    ) +
+    section(tr('В начале игры'), stockUI(o))
+  );
+}
+function itemExtras(o) {
+  return (
+    categoryUI(o) +
+    row(
+      field(o, 'weight', tr('Вес единицы'), 'number'),
+      field(o, 'volume', tr('Объём единицы'), 'number'),
+      boolChoice(o.currency, tr('Валюта'), (v) => (o.currency = v)),
+    ) +
+    section(
+      tr('Цены'),
+      o.prices
+        .map((p, i) =>
+          row(
+            field(p, 'amount', tr('Цена'), 'number'),
+            pick(p, 'id', named(P.items.filter((i) => i.currency)), tr('Валюта')),
+            tools(o.prices, i, false),
+          ),
+        )
+        .join('') +
+        addBtn(tr('Цена'), () =>
+          o.prices.push({
+            id: P.items.find((i) => i.currency && !o.prices.some((x) => x.id === i.id))?.id || '',
+            amount: 1,
+          }),
+        ),
+    ) +
+    fold(
+      o,
+      'stock',
+      tr('Количество по хранилищам'),
+      P.stores.map((b) => fieldProxy(b.stock, o.id, b.name)).join(''),
+    )
+  );
+}
+function fieldProxy(obj, key, name, def = 0) {
+  const x = { v: obj[key] ?? def };
+  return field(x, 'v', name, 'number', '', () => (obj[key] = x.v));
+}
+function calendarUI() {
+  const c = P.calendar;
+  return fold(
+    c,
+    'calendar',
+    tr('Игровое время и календарь'),
+    hint(
+      tr(
+        'Действия и функции находятся в категории «Время». Длина недели и года задаётся списками ниже.',
+      ),
+    ) +
+      row(
+        field(c, 'minutes', tr('Минут в часе'), 'number'),
+        field(c, 'hours', tr('Часов в сутках'), 'number'),
+      ) +
+      section(
+        tr('Начало игры'),
+        row(...Object.keys(c.start).map((k) => field(c.start, k, timeNames[k], 'number'))),
+      ) +
+      section(
+        tr('Дни недели'),
+        c.week.map((n, i) => row(field(c.week, i, String(i + 1)), tools(c.week, i, false))).join('') +
+          addBtn(tr('День недели'), () => c.week.push(tr('Новый день'))),
+      ) +
+      section(
+        tr('Месяцы'),
+        boolChoice(
+          c.leap,
+          tr('Добавлять день ко второму месяцу в високосный год'),
+          (v) => (c.leap = v),
+        ) +
+          c.months
+            .map((m, i) =>
+              row(
+                field(m, 'name', String(i + 1)),
+                field(m, 'days', tr('Дней'), 'number'),
+                tools(c.months, i),
+              ),
+            )
+            .join('') +
+          addBtn(tr('Месяц'), () => c.months.push({ name: tr('Новый месяц'), days: 30 })),
+      ),
+  );
+}
+function tradeUI(b) {
+  const ordered = (list, options) =>
+    list.map((v, i) => row(pick(list, i, options, String(i + 1)), tools(list, i, false))).join('') +
+    addBtn(tr('Добавить'), () => list.push(options.find(([id]) => !list.includes(id))?.[0] || ''));
+  return (
+    boolChoice(b.free, tr('Перемещение без оплаты'), (v) => (b.free = v)) +
+    row(storeUI(b, 'player', tr('У игрока')), storeUI(b, 'vendor', tr('У второй стороны'))) +
+    row(
+      boolChoice(b.buy, b.free ? tr('Брать') : tr('Покупать'), (v) => (b.buy = v)),
+      boolChoice(b.sell, b.free ? tr('Отдавать') : tr('Продавать'), (v) => (b.sell = v)),
+    ) +
+    (b.free
+      ? ''
+      : row(
+          field(b, 'buyRate', tr('Коэффициент покупки'), 'number'),
+          field(b, 'sellRate', tr('Коэффициент продажи'), 'number'),
+        ) +
+        section(
+          tr('Валюты'),
+          hint(tr('Пустой список разрешает все валюты.')) +
+            ordered(b.currencies, named(P.items.filter((i) => i.currency))),
+        ) +
+        ['player', 'vendor']
+          .map((k) =>
+            section(
+              k === 'player' ? tr('Игрок') : tr('Торговец'),
+              hint(tr('Списывать сверху вниз')) +
+                ordered(b[k + 'Pay'], targets('store')) +
+                storeUI(b, k + 'Till', tr('Выручка поступает сюда')),
+            ),
+          )
+          .join(''))
+  );
+}
+const blockNames = {
+  get button() {
+    return tr('Кнопка');
+  },
+  get grid() {
+    return tr('Группа кнопок');
+  },
+  get bundle() {
+    return tr('Группа контента');
+  },
+  get sample() {
+    return tr('Случайная выборка');
+  },
+  get computed() {
+    return tr('Вычисляемое значение');
+  },
+  get status() {
+    return tr('Статус персонажа');
+  },
+  get trade() {
+    return tr('Торговля / обмен');
+  },
+  get input() {
+    return tr('Поле ввода');
+  },
+  get text() {
+    return tr('Текст');
+  },
+};
+function createBlock(kind) {
+  const base = { kind, when: group() },
+    vendor = P.stores[1]?.id || P.main;
+  if (kind === 'button') {
+    const c = choice(tr('Новая кнопка'));
+    delete c.visible;
+    delete c.group;
+    return { ...base, ...c };
+  }
+  if (kind === 'grid' || kind === 'bundle')
+    return { ...base, blocks: [], name: '', columns: 2, style: '' };
+  if (kind === 'sample')
+    return { ...base, blocks: [], key: uid('roll'), count: 1, ordered: false, reroll: true };
+  if (kind === 'computed') return { ...base, type: 'number', value: val(), name: '' };
+  if (kind === 'status') return { ...base, id: P.characters[0]?.id || '', allow: true };
+  if (kind === 'trade')
+    return {
+      ...base,
+      player: P.main,
+      vendor,
+      playerPay: [P.main],
+      vendorPay: [vendor],
+      playerTill: P.main,
+      vendorTill: vendor,
+      buyRate: 1,
+      sellRate: 0.5,
+      buy: true,
+      sell: true,
+      currencies: [],
+      free: false,
+    };
+  if (kind === 'input')
+    return {
+      ...base,
+      id: P.params.find((p) => !p.system)?.id || '',
+      key: uid('field'),
+      save: P.params.some((p) => !p.system),
+      type: 'number',
+      initial: 0,
+      label: '',
+      placeholder: '',
+      maxLength: 120,
+      required: false,
+      multiline: false,
+      confirm: [],
+    };
+  if (kind === 'text') return block();
+  return makeMedia(kind, recommendedAsset(kind)?.id || '');
+}
+function blockBody(b) {
+  switch (b.kind) {
+    case 'button':
+      return (
+        field(b, 'name', tr('Подпись')) +
+        stylePick(b) +
+        routeEditor(b) +
+        boolChoice(b.submit !== false, tr('Принять поля перед нажатием'), (v) => (b.submit = v)) +
+        condUI(b.enabled, tr('Доступность')) +
+        section(tr('Действия'), callsUI(b.calls, true))
+      );
+    case 'sample':
+      return (
+        field(b, 'count', tr('Сколько показать'), 'number') +
+        row(
+          boolChoice(b.ordered, tr('Исходный порядок'), (v) => (b.ordered = v)),
+          boolChoice(b.reroll, tr('Заново при входе'), (v) => (b.reroll = v)),
+        ) +
+        contentUI(b)
+      );
+    case 'grid':
+      return field(b, 'name', tr('Заголовок')) + row(columns(b), stylePick(b)) + contentUI(b);
+    case 'bundle':
+      return field(b, 'name', tr('Заголовок')) + contentUI(b);
+    case 'computed':
+      return (
+        row(
+          field(b, 'name', tr('Подпись')),
+          select(
+            b.type,
+            types,
+            (v) => {
+              b.type = v;
+              b.value = val(blank(v));
+            },
+            tr('Тип'),
+          ),
+        ) + exprUI(b, 'value', b.type)
+      );
+    case 'status':
+      return (
+        pick(b, 'id', named(P.characters), tr('Персонаж')) +
+        boolChoice(b.allow, tr('Разрешить повышение'), (v) => (b.allow = v))
+      );
+    case 'trade':
+      return tradeUI(b);
+    case 'input':
+      return inputUI(b);
+    case 'text':
+      return rich(b);
+    default:
+      return mediaEditor(b);
+  }
+}
+function contentUI(s) {
+  const names = { ...blockNames, ...kinds };
+  const add = (k) => {
+    const b = createBlock(k);
+    edit(() => s.blocks.push(b));
+  };
+  const cards = s.blocks
+    .map(
+      (b, i) =>
+        '<div class="sceneCard" data-kind="' +
+        h(b.kind) +
+        '">' +
+        fold(
+          b,
+          'content',
+          i +
+            1 +
+            '. ' +
+            names[b.kind] +
+            (b.name || b.label
+              ? ' · ' + (b.name || b.label)
+              : b.text
+                ? ' · ' + b.text.slice(0, 42)
+                : ''),
+          (s.kind === 'sample' ? fieldProxy(b, 'weight', tr('Вес выборки'), 1) : '') +
+            blockBody(b) +
+            condUI(b.when, tr('Видимость')),
+          s.blocks.length < 5 || i === s.blocks.length - 1,
+          tools(s.blocks, i),
+        ) +
+        '</div>',
+    )
+    .join('');
+  return section(
+    s.kind ? tr('Внутри группы') : tr('Содержимое сцены'),
+    cards +
+      '<div class="flat blockAdd">' +
+      (s.kind !== 'grid' ? addBtn(tr('Текст'), () => s.blocks.push(block())) : '') +
+      addBtn(tr('Кнопка'), () => s.blocks.push(createBlock('button'))) +
+      (s.kind !== 'grid'
+        ? button(
+            tr('Добавить блок'),
+            'plus',
+            (el) =>
+              menu(
+                el,
+                Object.entries(names).map(([k, n]) => [n, kindIcons[k] || 'edit', () => add(k)]),
+              ),
+            'accent',
+          )
+        : '') +
+      '</div>',
+  );
+}

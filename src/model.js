@@ -33,7 +33,10 @@ const make = {
     desc: '',
     cat: '',
     image: '',
-    qty: 0,
+    weight: 0,
+    volume: 0,
+    prices: [],
+    currency: false,
     links: [],
   }),
   actions: () => ({
@@ -43,6 +46,8 @@ const make = {
     desc: '',
     when: group(),
     inputs: [],
+    locals: [],
+    returns: '',
     ops: [],
   }),
   scenes: () => ({
@@ -54,9 +59,6 @@ const make = {
     enter: [],
     exit: [],
     background: '',
-    columns: 1,
-    groups: [],
-    choices: [],
   }),
 };
 const themes = {
@@ -65,7 +67,7 @@ const themes = {
   dusk: { bg: '#191628', fg: '#ffedd6', btn: '#99494e' },
 };
 function fresh() {
-  let s = make.scenes();
+  let s = { ...make.scenes(), choices: [] };
   s.name = tr('Начало');
   return upgrade({
     version: 3,
@@ -122,6 +124,12 @@ const by = (a, id) => a.find((o) => o.id === id);
 // Project schema 2, introduced in Pereplet 1.1.
 const imageBlock = (src = '') => ({ kind: 'image', src, size: '100', align: 'center', when: group() });
 const sideKinds = {
+  get status() {
+    return tr('Статус персонажа');
+  },
+  get computed() {
+    return tr('Вычисляемое значение');
+  },
   get text() {
     return tr('Текст');
   },
@@ -311,5 +319,6 @@ function upgrade(p) {
     for (const a of p.actions) a.inputs ??= [];
     p.version = 7;
   }
-  return p;
+  if (p.version >= 7) for (const a of p.actions) a.inputs ??= [];
+  return migrate20(p);
 }

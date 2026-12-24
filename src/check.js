@@ -12,7 +12,7 @@ function check(P) {
   const color = (x) => must(/^#[a-f0-9]{6}$/i.test(x));
   const num = (x) => must(Number.isFinite(x));
   const one = (x, a) => must(a.includes(x));
-  must(P.version === 7, tr('Нужен проект «Переплёт» 1.0–1.6'));
+  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.1'));
   one(P.language, ['ru', 'en']);
   str(P.title, P.ifid, P.start);
   must(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(P.ifid));
@@ -26,14 +26,14 @@ function check(P) {
   if (!P.title.trim() || /[\r\n]/.test(P.title)) issue(tr('Укажите название игры в одну строку'));
   if (size < 12 || size > 44) issue(tr('Размер текста от 12 до 44'));
   const maps = {};
-  for (let k of ['params', 'actions', 'items', 'scenes']) {
+  for (let k of ['params', 'actions', 'items', 'scenes', 'characters', 'stores']) {
     must(Array.isArray(P[k]));
     maps[k] = new Map();
     for (let o of P[k]) {
       str(o.name, o.id);
       must(
         /^[A-Za-z][A-Za-z0-9_-]{0,79}$/.test(o.id) && !(o.id in Object.prototype) && !ids.has(o.id),
-        tr('Некорректный или повторный ID')
+        tr('Некорректный или повторный ID'),
       );
       ids.add(o.id);
       maps[k].set(o.id, o);
@@ -44,11 +44,16 @@ function check(P) {
     if (!maps[k].has(id))
       issue(
         tr('Не выбран или удалён объект «') +
-          { params: tr('Параметр'), actions: tr('Действие'), items: tr('Предмет'), scenes: tr('Сцена') }[
-            k
-          ] +
+          {
+            characters: tr('Персонаж'),
+            stores: tr('Хранилище'),
+            params: tr('Параметр'),
+            actions: tr('Действие'),
+            items: tr('Предмет'),
+            scenes: tr('Сцена'),
+          }[k] +
           '» ' +
-          id
+          id,
       );
     else {
       if (!uses.has(id)) uses.set(id, new Set());
@@ -60,7 +65,7 @@ function check(P) {
     const list = P.params.filter((x) => x.system === tag);
     must(
       list.length === 1 && list[0].type === 'string' && list[0].initial === '',
-      tr('Неверные системные параметры')
+      tr('Неверные системные параметры'),
     );
   }
   must(Array.isArray(P.styles) && Array.isArray(P.rightbar) && typeof P.theme.rightOpen === 'boolean');
@@ -72,7 +77,8 @@ function check(P) {
   }
   function range(v, min, max, title) {
     num(v);
-    if (!Number.isInteger(v) || v < min || v > max) issue(title + tr(' · от ') + min + tr(' до ') + max);
+    if (!Number.isInteger(v) || v < min || v > max)
+      issue(title + tr(' · от ') + min + tr(' до ') + max);
   }
   for (const a of P.styles) {
     unique(styleIds, a.id);
@@ -100,14 +106,42 @@ function check(P) {
     if (b.view === 'points' && (!b.symbol.trim() || b.symbol.length > 32 || b.step <= 0))
       issue(tr('Для пунктов задайте символ до 32 знаков и шаг больше нуля'));
   }
+  const rollKeys = new Set();
+  for (const scene of P.scenes)
+    for (const b of flatBlocks(scene)) if (b.kind === 'sample') unique(rollKeys, b.key);
+  const fieldKeys = new Set(),
+    fields = new Map();
+  for (const b of fieldList(P)) {
+    unique(fieldKeys, b.key);
+    fields.set(b.key, b);
+  }
+  function target(type, key) {
+    if (!key && type === 'store') key = P.main;
+    if (key?.startsWith('@')) {
+      if (argument(key.slice(1))?.type !== type) issue(tr('Проверьте тип аргумента'));
+      return;
+    }
+    if (type === 'store' && key?.startsWith('!')) return find('characters', key.slice(1));
+    return find(entities[type], key || '');
+  }
+  function checkStat(e) {
+    if (!e.stat) issue(tr('Выберите характеристику'));
+    if ([':level', ':points'].includes(e.stat)) return;
+    const matches = P.characters.filter((c) => e.target?.startsWith('@') || c.id === e.target);
+    if (!matches.some((c) => c.stats.some((r) => maps.params.get(r.id)?.name === e.stat)))
+      issue(tr('Не найдена характеристика «') + e.stat + '»');
+  }
   function argument(id) {
     str(id);
-    const input = area === 'actions' && obj.inputs?.find((x) => x.id === id);
+    const input = area === 'actions' && [...obj.inputs, ...(obj.locals || [])].find((x) => x.id === id);
     if (!input) issue(tr('Не найден аргумент действия') + ' · ' + id);
     return input;
   }
   function invocation(call) {
     const a = find('actions', typeof call === 'string' ? call : call.id);
+    for (const input of a?.inputs || [])
+      if (entities[input.type] && !input.initial && !call.args?.[input.id])
+        issue(tr('Выберите объект для аргумента «') + input.name + '»');
     if (typeof call === 'string') return;
     if (call.required != null) must(typeof call.required === 'boolean');
     if (call.args === undefined) return;
@@ -121,12 +155,12 @@ function check(P) {
   for (const a of P.actions) {
     const seen = new Set();
     must(Array.isArray(a.inputs ?? []));
-    for (const x of a.inputs || []) {
+    for (const x of [...a.inputs, ...(a.locals || [])]) {
       unique(seen, x.id);
       must(!(x.id in Object.prototype));
       str(x.name);
-      one(x.type, Object.keys(types));
-      must(typeof x.initial === x.type);
+      one(x.type, [...Object.keys(types), ...Object.keys(entities)]);
+      must(typeof x.initial === (entities[x.type] ? 'string' : x.type));
       if (x.type === 'number') num(x.initial);
     }
   }
@@ -140,11 +174,45 @@ function check(P) {
     must(depth < 80, tr('Слишком глубокое выражение'));
     let actual = 'number';
     switch (e.kind) {
+      case 'field': {
+        const b = fields.get(e.id);
+        if (!b) issue(tr('Не найдено поле ввода'));
+        else actual = b.save === false ? b.type : maps.params.get(b.id)?.type;
+        break;
+      }
+      case 'stat':
+        target('character', e.target);
+        checkStat(e);
+        break;
+      case 'metric':
+        target('store', e.store);
+        one(e.metric, Object.keys(metrics));
+        break;
+      case 'date':
+        one(e.format, Object.keys(timeFormats));
+        actual = 'string';
+        break;
+      case 'hash':
+        value(e.value, 'string');
+        actual = 'string';
+        break;
+      case 'fn': {
+        invocation(e);
+        actual = maps.actions.get(e.id)?.returns;
+        if (!actual) issue(tr('Выберите функцию с результатом'));
+        if (area === 'actions') edges.get(obj.id)?.push(e.id);
+        break;
+      }
       case 'scene':
         find('scenes', e.id);
         actual = 'string';
         break;
       case 'val':
+        if (entities[type]) {
+          target(type, e.v);
+          actual = type;
+          break;
+        }
         actual = typeof e.v;
         one(actual, Object.keys(types));
         if (actual === 'number') num(e.v);
@@ -156,7 +224,8 @@ function check(P) {
         actual = find('params', e.id)?.type;
         break;
       case 'qty':
-        find('items', e.id);
+        target('item', e.id);
+        target('store', e.store);
         break;
       case 'calc':
       case 'random':
@@ -181,12 +250,23 @@ function check(P) {
       g.children.forEach((x) => cond(x, d + 1));
     } else {
       must(d > 0 && g.kind === 'rule');
-      one(g.left.kind, ['ref', 'qty', 'arg']);
+
       let t = value(g.left);
-      one(g.op, [...Object.keys(compare), 'has']);
+      one(g.op, [...Object.keys(compare), 'has', 'hash', 'notHash', 'contains', 'excludes']);
       if (g.op === 'has') must(g.left.kind === 'qty');
       else {
-        if (t && t !== 'number' && !['eq', 'ne'].includes(g.op))
+        if (
+          ['hash', 'notHash'].includes(g.op) &&
+          g.right.kind === 'val' &&
+          !/^[a-f0-9]{64}$/i.test(g.right.v)
+        )
+          issue(tr('Укажите хеш SHA-256 из 64 символов'));
+        if (
+          t &&
+          t !== 'number' &&
+          !['eq', 'ne'].includes(g.op) &&
+          !(t === 'string' && ['hash', 'notHash', 'contains', 'excludes'].includes(g.op))
+        )
           issue(tr('Для текста и флага используйте равенство'));
         value(g.right, t);
       }
@@ -195,7 +275,41 @@ function check(P) {
   function ops(a, d = 0) {
     must(Array.isArray(a) && d < 80);
     for (let o of a) {
+      if (
+        obj.returns &&
+        !['return', 'repeat', 'if', 'local'].includes(o.kind) &&
+        !(o.kind === 'call' && maps.actions.get(o.id)?.returns)
+      )
+        issue(tr('Функция может менять только локальные переменные'));
       switch (o.kind) {
+        case 'return':
+          if (!obj.returns) issue(tr('Укажите тип результата'));
+          value(o.value, obj.returns);
+          break;
+        case 'clock':
+          Object.values(o.values).forEach((e) => value(e, 'number'));
+          break;
+        case 'local': {
+          const x = obj.locals?.find((x) => x.id === o.id);
+          if (!x) issue(tr('Выберите локальную переменную'));
+          value(o.value, x?.type);
+          break;
+        }
+        case 'active':
+          target('character', o.target);
+          target('store', o.store);
+          break;
+        case 'move':
+          target('item', o.id);
+          target('store', o.store);
+          target('store', o.dest);
+          value(o.value, 'number');
+          break;
+        case 'stat':
+          target('character', o.target);
+          checkStat(o);
+          value(o.value, 'number');
+          break;
         case 'say':
           text(o.text);
           break;
@@ -219,11 +333,15 @@ function check(P) {
           break;
         case 'param':
         case 'item': {
-          let t = o.kind === 'param' ? find('params', o.id)?.type : (find('items', o.id), 'number');
+          let t =
+            o.kind === 'param'
+              ? find('params', o.id)?.type
+              : (target('item', o.id), target('store', o.store), 'number');
           if (o.kind === 'param' && maps.params.get(o.id)?.system)
             issue(tr('Нельзя менять системные параметры'));
           one(o.mode, o.kind === 'item' ? ['set', 'add', 'sub'] : ['set', ...Object.keys(math)]);
-          if (t && t !== 'number' && o.mode !== 'set') issue(tr('Арифметика применима только к числам'));
+          if (t && t !== 'number' && o.mode !== 'set')
+            issue(tr('Арифметика применима только к числам'));
           if (o.mode === 'div' && o.value.kind === 'val' && o.value.v === 0)
             issue(tr('Деление на ноль'));
           value(o.value, t);
@@ -246,7 +364,7 @@ function check(P) {
     one(a.kind, Object.keys(kinds));
     must(
       compatible(a.kind, a) && Number.isSafeInteger(a.bytes) && a.bytes > 0,
-      tr('Некорректный ресурс')
+      tr('Некорректный ресурс'),
     );
     media.set(a.id, a);
   }
@@ -268,12 +386,73 @@ function check(P) {
   }
   function content(b, side = false) {
     cond(b.when);
-    one(b.kind, side ? Object.keys(sideKinds) : ['text', 'input', ...Object.keys(kinds)]);
+    one(
+      b.kind,
+      side
+        ? Object.keys(sideKinds)
+        : [
+            'text',
+            'input',
+            'button',
+            'grid',
+            'sample',
+            'bundle',
+            'trade',
+            'computed',
+            'status',
+            ...Object.keys(kinds),
+          ],
+    );
     switch (b.kind) {
+      case 'button':
+        str(b.name, b.to);
+        style(b.style);
+        if (!b.name.trim()) issue(tr('Нет подписи кнопки'));
+        cond(b.enabled);
+        calls(b.calls);
+        destination(b, 'to', 'mode');
+        break;
+      case 'bundle':
+      case 'grid':
+      case 'sample':
+        if (b.kind === 'grid') {
+          range(b.columns, 1, 9, tr('Колонок'));
+          style(b.style);
+        }
+        if (b.kind === 'sample') {
+          range(b.count, 1, 10000, tr('Размер выборки'));
+          if (b.blocks.some((x) => !Number.isFinite(x.weight ?? 1) || (x.weight ?? 1) < 0))
+            issue(tr('Недопустимый вес выборки'));
+          if (b.count > b.blocks.filter((x) => (x.weight ?? 1) > 0).length)
+            issue(tr('Недостаточно элементов с положительным весом'));
+        }
+        b.blocks.forEach((x) => content(x));
+        break;
+      case 'computed':
+        value(b.value, b.type);
+        break;
+      case 'status':
+        find('characters', b.id);
+        break;
+      case 'trade':
+        target('store', b.player);
+        target('store', b.vendor);
+        if (b.player === b.vendor) issue(tr('Выберите два разных хранилища'));
+        if (!b.free) {
+          for (const k of [...b.playerPay, ...b.vendorPay, b.playerTill, b.vendorTill])
+            target('store', k);
+          if ((b.buy && !b.playerPay.length) || (b.sell && !b.vendorPay.length))
+            issue(tr('Не выбран источник оплаты'));
+          if ([b.buyRate, b.sellRate].some((x) => !Number.isFinite(x) || x < 0))
+            issue(tr('Проверьте коэффициенты торговли'));
+          for (const id of b.currencies) if (!find('items', id)?.currency) issue(tr('Укажите валюту'));
+        }
+        break;
       case 'input': {
+        calls(b.confirm || []);
         str(b.label, b.placeholder, b.id);
         if (b.integer !== undefined) must(typeof b.integer === 'boolean');
-        const param = find('params', b.id);
+        const param = b.save === false ? null : find('params', b.id);
         if (param?.system) issue(tr('Нельзя менять системные параметры'));
         must(typeof b.required === 'boolean' && typeof b.multiline === 'boolean');
         range(b.maxLength, 1, 10000, tr('Длина текста'));
@@ -315,6 +494,7 @@ function check(P) {
       case 'group': {
         str(b.name);
         if (b.kind === 'inventory') {
+          target('store', b.store);
           one(b.display ?? 'inline', ['inline', 'window']);
           style(b.style);
         }
@@ -361,38 +541,46 @@ function check(P) {
           min +
           tr(' до ') +
           max +
-          tr(' пикселей')
+          tr(' пикселей'),
       );
   }
   must(Array.isArray(P.sidebar));
   if (P.theme.background) resource('image', P.theme.background);
   [...P.sidebar, ...P.rightbar].forEach((b) => content(b, true));
   find('scenes', P.start);
+  find('stores', P.main);
+  for (const id of Object.values(P.calendar.ids))
+    if (find('params', id)?.system !== 'clock') issue(tr('Проверьте параметры времени'));
   for (area of Object.keys(maps)) {
     const names = new Set();
     for (obj of P[area]) {
       if (!obj.name.trim()) issue(tr('Пустое название'));
-      if (names.has(obj.name)) issue(tr('Название повторяется'), true);
-      names.add(obj.name);
+      const displayKey = area === 'params' ? obj.cat + ' / ' + obj.name : obj.name;
+      if (names.has(displayKey)) issue(tr('Название повторяется'), true);
+      names.add(displayKey);
       if (area !== 'scenes') str(obj.desc);
       if (area === 'params') {
         str(obj.cat);
         num(obj.order);
-        if (obj.system) one(obj.system, ['current', 'previous', 'subscene']);
+        if (obj.system) one(obj.system, ['current', 'previous', 'subscene', 'clock']);
         one(obj.type, Object.keys(types));
 
         value(val(obj.initial), obj.type);
         for (let e of [obj.min, obj.max])
           if (e !== null) {
-            one(e.kind, ['val', 'ref']);
             value(e, 'number');
           }
       } else if (area === 'items') {
         str(obj.cat, obj.image);
         if (obj.image) resource('image', obj.image);
-        num(obj.qty);
-        if (!Number.isSafeInteger(obj.qty) || obj.qty < 0)
-          issue(tr('Количество должно быть целым и неотрицательным'));
+        if ([obj.weight, obj.volume].some((v) => !Number.isFinite(v) || v < 0))
+          issue(tr('Вес и объём должны быть неотрицательными'));
+        const priceIds = new Set();
+        for (const x of obj.prices) {
+          if (!find('items', x.id)?.currency || priceIds.has(x.id)) issue(tr('Выберите разные валюты'));
+          priceIds.add(x.id);
+          if (!Number.isFinite(x.amount) || x.amount < 0) issue(tr('Проверьте цену'));
+        }
         must(Array.isArray(obj.links));
         for (let l of obj.links) {
           str(l.name);
@@ -402,44 +590,59 @@ function check(P) {
       } else if (area === 'actions') {
         str(obj.cat);
         const inputs = new Set();
-        for (const input of obj.inputs || []) {
+        for (const input of [...(obj.inputs || []), ...(obj.locals || [])]) {
           const name = input.name.trim();
           if (!name || inputs.has(name)) issue(tr('Нужны разные непустые имена аргументов'));
           inputs.add(name);
         }
         edges.set(obj.id, []);
+        for (const x of obj.inputs || []) if (entities[x.type] && x.initial) target(x.type, x.initial);
+        function returns(list) {
+          return list.some(
+            (o) => o.kind === 'return' || (o.kind === 'if' && returns(o.yes) && returns(o.no)),
+          );
+        }
+        if (obj.returns && !returns(obj.ops))
+          issue(tr('Добавьте возврат результата на каждом пути функции'), true);
+
         cond(obj.when);
         ops(obj.ops);
+      } else if (area === 'stores') {
+        if (obj.owner) find('characters', obj.owner);
+        for (const k in limits) if (obj[k]) value(obj[k], 'number');
+        for (const [id, n] of Object.entries(obj.stock)) {
+          find('items', id);
+          if (!Number.isSafeInteger(n) || n < 0) issue(tr('Проверьте количество предметов'));
+        }
+      } else if (area === 'characters') {
+        if (obj.image) resource('image', obj.image);
+        if (obj.active) find('stores', obj.active);
+        if (obj.level === obj.points) issue(tr('Для уровня и очков нужны разные параметры'));
+        for (const id of [obj.level, obj.points])
+          if (find('params', id)?.type !== 'number' || maps.params.get(id)?.system)
+            issue(tr('Уровень и очки должны быть обычными числами'));
+        const keys = new Set([obj.level, obj.points]),
+          statNames = new Set();
+        for (const r of obj.stats) {
+          const p = find('params', r.id);
+          if (keys.has(r.id) || p?.system) issue(tr('Проверьте привязку характеристики'));
+          keys.add(r.id);
+          if (p && statNames.has(p.name)) issue(tr('Названия характеристик должны различаться'));
+          if (p) statNames.add(p.name);
+          if (r.up) {
+            if (p?.type !== 'number') issue(tr('Повышать можно только числа'));
+            value(r.cost, 'number');
+          }
+        }
       } else {
         num(obj.x);
         num(obj.y);
-        must(Array.isArray(obj.blocks) && Array.isArray(obj.choices));
+        must(Array.isArray(obj.blocks));
         calls(obj.enter);
         calls(obj.exit);
         if (obj.background) resource('image', obj.background);
-        must(Array.isArray(obj.groups));
-        const groupIds = new Set();
-        range(obj.columns, 1, 9, tr('Кнопок в ряду'));
-        for (const g of obj.groups) {
-          unique(groupIds, g.id);
-          str(g.name);
-          range(g.columns, 0, 9, tr('Кнопок в ряду блока'));
-          style(g.style);
-          cond(g.when);
-        }
         links.set(obj.id, []);
-        for (let b of obj.blocks) content(b);
-        for (let c of obj.choices) {
-          str(c.name, c.to, c.group);
-          style(c.style);
-          if (c.group && !groupIds.has(c.group)) issue(tr('Не найден блок выбора'));
-          if (!c.name.trim()) issue(tr('Пустая подпись выбора'));
-          cond(c.visible);
-          cond(c.enabled);
-          if (c.submit !== undefined) must(typeof c.submit === 'boolean');
-          calls(c.calls);
-          destination(c, 'to', 'mode');
-        }
+        for (const b of obj.blocks) content(b);
       }
     }
   }

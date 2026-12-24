@@ -1,0 +1,148 @@
+"""Exercise the real splitters with pointer events and check exported SugarCube games."""
+from probe import *
+def drag(page,key,x=0,y=0):
+    grip=page.locator('[data-panel="'+key+'"]:visible')
+    grip.wait_for()
+    box=grip.bounding_box()
+    a,b=box['x']+box['width']/2,box['y']+box['height']/2
+    prev=int(grip.get_attribute('aria-valuenow'))
+    page.mouse.move(a,b)
+    page.mouse.down()
+    page.mouse.move(a+x,b+y,steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(50)
+    after=int(grip.get_attribute('aria-valuenow'))
+    assert abs(prev-after)>5,(key,prev,after,box,page.evaluate('([x,y])=>document.elementFromPoint(x,y)?.outerHTML.slice(0,200)',[a,b]))
+    return after
+def dim(page,sel,axis='width'):
+    return round(page.locator(sel).first.bounding_box()[axis])
+def hit(page,name):
+    page.get_by_role('button',name=name,exact=True).first.click()
+def go(area):
+    p.evaluate('a=>go(a)',area)
+export('Crossing')
+project=p.evaluate('JSON.stringify(P)')
+assert drag(p,'nav',78)==dim(p,'nav')
+assert drag(p,'scene',-65)==dim(p,'.inspector')
+p.locator('#expand').click()
+drag(p,'content.scenes',-90)
+p.locator('#expand').click()
+for k in ['params','actions','characters','items','stores','assets']:
+    go(k)
+    assert drag(p,'list.'+k,-75)==dim(p,'.list')
+go('settings')
+drag(p,'content.settings',-60)
+go('items')
+assert dim(p,'.list')==347
+p.locator('[data-panel="list.items"]').press('ArrowLeft')
+assert dim(p,'.list')==335
+p.locator('[data-panel="list.items"]').dblclick()
+assert dim(p,'.list')==422
+assert project==p.evaluate('JSON.stringify(P)')
+hit(p,'Тест')
+p.frame_locator('iframe').get_by_role('button',name='Счётная палата').click()
+assert drag(p,'preview.width',-80)==dim(p,'dialog')
+assert drag(p,'preview.height',0,-65)==dim(p,'dialog','height')
+p.evaluate("document.querySelector('#modal').close()")
+hit(p,'Проверка')
+assert drag(p,'dialog.width',50)==dim(p,'dialog')
+drag(p,'dialog.height',0,54)
+p.reload()
+assert dim(p,'nav')==179
+go('actions')
+assert dim(p,'.list')==347
+print('PASS editor, expanded view, lists, shortcuts, preview, dialogs, reload, project integrity')
+export('Crossing')
+p.evaluate('()=>{P.rightbar=JSON.parse(JSON.stringify(P.sidebar));P.theme.rightOpen=true}')
+with p.expect_download() as f:p.evaluate("exportProject('html')")
+f.value.save_as("testgames/sides.html")
+g=br.new_page(offline=True,viewport={'width':1280,'height':800})
+g.set_default_timeout(4200)
+g.on('pageerror',err)
+def visit(name):
+    g.goto(Path('testgames/'+name+'.html').resolve().as_uri())
+    g.locator('.adventure').wait_for()
+def state():
+    return g.evaluate('[SugarCube.State.length,JSON.stringify(SugarCube.State.variables.rpg)]')
+visit('sides')
+initial=state()
+left=drag(g,'left',58)
+right=drag(g,'right',-30)
+assert dim(g,'.side')==left and dim(g,'.rightPanel')==right
+assert drag(g,'story',-55)==dim(g,'article')
+g.locator('.collapseRight').click()
+g.locator('.collapseRight').click()
+assert dim(g,'.rightPanel')==right and state()==initial
+g.set_viewport_size({'width':900,'height':700})
+g.wait_for_timeout(150)
+assert dim(g,'.side')+dim(g,'.rightPanel')<=548
+g.set_viewport_size({'width':1280,'height':800})
+g.reload()
+g.locator('.adventure').wait_for()
+assert dim(g,'.side')==left and dim(g,'.rightPanel')==right
+g.locator('[data-panel=left]').dblclick()
+assert dim(g,'.side')==left-58
+print('PASS sidebars, story, clamping, preference retention and reset')
+visit('Crossing')
+hit(g,'Счётная палата')
+field=g.locator('input[data-key=loops]')
+btn=g.locator('.fieldRow .applyFields')
+def near(mobile=False):
+    i=field.bounding_box()
+    b=btn.bounding_box()
+    assert g.locator('.applyFields').count()==1
+    assert (0<=b['y']-i['y']-i['height']<16 if mobile else abs(i['y']-b['y'])<5 and 0<=b['x']-i['x']-i['width']<16),(i,b)
+near()
+field.fill('4')
+btn.click()
+assert '16' in g.locator('article').inner_text()
+g.set_viewport_size({'width':390,'height':740})
+g.wait_for_timeout(100)
+g.locator('.collapse').click()
+near(True)
+field.fill('3')
+field.press('Enter')
+assert '12' in g.locator('article').inner_text()
+g.set_viewport_size({'width':1280,'height':800})
+g.locator('.collapse').click()
+hit(g,'К переправе')
+hit(g,'Лавка')
+lamps=g.locator('.marketRow').filter(has_text='Фонарь')
+row=lamps.first
+price=row.locator('.unitPrice')
+assert '100 · Монета' in price.inner_text()
+row.locator('.units').fill('2')
+assert '100 · Монета' in price.inner_text() and '200 · Монета' in row.locator('.quote').inner_text()
+row.locator('.payWith').select_option('gem')
+assert '2 · Кристалл' in price.inner_text() and '4 · Кристалл' in row.locator('.quote').inner_text()
+row.locator('.units').fill('1')
+row.locator('.deal').click()
+assert '50 · Монета' in lamps.last.locator('.unitPrice').inner_text()
+hit(g,'Открыть сундук')
+assert not g.locator('.unitPrice').count()
+print('PASS field placement, button, Enter, unit cost, quantity, currency, sale, free transfer')
+before=state()
+hit(g,'Сохранения')
+drag(g,'saves.width',60)
+drag(g,'saves.height',0,30)
+g.locator('.closeSave').click()
+hit(g,'Рюкзак')
+drag(g,'inventory.width',-75)
+drag(g,'inventory.height',0,25)
+new=drag(g,'bag.columns',55)
+assert abs(dim(g,'.bagList')-new)<=1
+g.set_viewport_size({'width':400,'height':720})
+g.wait_for_timeout(250)
+new=drag(g,'bag.rows',0,36)
+assert abs(new-dim(g,'.bagList','height'))<=1
+assert state()==before
+g.set_viewport_size({'width':1280,'height':800})
+export('Ogni')
+visit('Ogni')
+g.locator('.choiceButton').last.click()
+drag(g,'subscene.width',60)
+drag(g,'subscene.height',0,-45)
+print('PASS saves, inventory, horizontal and vertical inventory dividers, subscene')
+assert not errs,errs
+br.close()
+pw.stop()

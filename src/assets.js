@@ -143,7 +143,7 @@ function unpack(project, existing = null) {
     for (const b of p.sidebar) if (b.kind === 'image') b.src = convert(b.src);
     for (const i of p.items) i.image = convert(i.image);
     p.version = 3;
-  } else if ([3, 4, 5, 6, 7].includes(p.version) && !existing) {
+  } else if ([3, 4, 5, 6, 7, 8].includes(p.version) && !existing) {
     for (const a of p.assets) {
       const blob = dataBlob(a.data);
       if (blob.type !== a.mime || blob.size !== a.bytes)
@@ -200,7 +200,8 @@ async function addFiles(files, kind, onSelect, replace) {
       }
     }
     if (same) {
-      if (replace && same !== replace) throw Error(tr('Этот файл уже есть в библиотеке — ') + same.name);
+      if (replace && same !== replace)
+        throw Error(tr('Этот файл уже есть в библиотеке — ') + same.name);
       picked.push(same);
       continue;
     }
@@ -254,7 +255,7 @@ function usage(id, project = P) {
         });
     });
   }
-  for (const o of project.scenes) scan(o.blocks, 'scenes', o);
+  for (const o of project.scenes) scan(flatBlocks(o), 'scenes', o);
   scan(project.sidebar, 'settings', { name: tr('Левая панель') });
   scan(project.rightbar, 'settings', { name: tr('Правая панель') });
   if (project.theme.background === id)
@@ -262,15 +263,21 @@ function usage(id, project = P) {
   for (const o of project.scenes)
     if (o.background === id)
       list.push({ area: 'scenes', o, kind: 'image', title: o.name + tr(' · фон') });
-  for (const i of project.items)
-    if (i.image === id) list.push({ area: 'items', o: i, kind: 'image', title: i.name });
+  for (const i of [...project.items, ...project.characters])
+    if (i.image === id)
+      list.push({
+        area: project.items.includes(i) ? 'items' : 'characters',
+        o: i,
+        kind: 'image',
+        title: i.name,
+      });
   return list;
 }
 function usedAssets(p) {
-  const keys = new Set(p.items.map((i) => i.image));
+  const keys = new Set([...p.items, ...p.characters].map((i) => i.image));
   keys.add(p.theme.background);
   for (const s of p.scenes) keys.add(s.background);
-  for (const list of [p.sidebar, p.rightbar, ...p.scenes.map((s) => s.blocks)])
+  for (const list of [p.sidebar, p.rightbar, ...p.scenes.map(flatBlocks)])
     for (const b of list) if (b.src) keys.add(b.src);
   return p.assets.filter((a) => keys.has(a.id));
 }
@@ -328,7 +335,13 @@ function backup() {
         if (rev !== revision) return;
         const db = await dbReady;
         if (!db && active.size) throw Error(tr('Хранилище недоступно'));
-        const removed = [...persisted].filter((k) => !active.has(k));
+        let prior = [];
+        try {
+          prior = (JSON.parse(localStorage.getItem('pereplet.project.v7'))?.assets || []).map(
+            (x) => x.key,
+          );
+        } catch {}
+        const removed = [...persisted].filter((k) => !active.has(k) && !prior.includes(k));
         if (db) {
           const tx = db.transaction('media', 'readwrite'),
             storeDB = tx.objectStore('media');
@@ -356,12 +369,13 @@ async function boot() {
   try {
     saved = JSON.parse(
       localStorage.getItem(BACKUP) ??
+        localStorage.getItem('pereplet.project.v7') ??
         localStorage.getItem('pereplet.project.v6') ??
         localStorage.getItem('pereplet.project.v5') ??
         localStorage.getItem('pereplet.project.v4') ??
         localStorage.getItem('pereplet.project.v3') ??
         localStorage.getItem('pereplet.project.v2') ??
-        localStorage.getItem('pereplet.project.v1')
+        localStorage.getItem('pereplet.project.v1'),
     );
     if (saved?.version >= 3 && saved.assets.length) {
       const db = await dbReady;
@@ -372,15 +386,15 @@ async function boot() {
           const blob = await requestDB(tx.objectStore('media').get(a.key));
           if (!blob || blob.size !== a.bytes) throw Error(tr('Файл недоступен — ') + a.name);
           return [a.key, { blob }];
-        })
+        }),
       );
       cache = new Map(rows);
       persisted = new Set(cache.keys());
     }
     if (saved) loadProject(saved, false, cache || (saved.version >= 3 ? new Map() : null));
-    else loadProject(exampleProject(), false);
+    else loadProject(fresh(), false);
   } catch (e) {
-    loadProject(exampleProject(), false, null, false);
+    loadProject(fresh(), false, null, false);
     toast(tr('Автокопия недоступна. Откройте файл проекта.'));
   }
 }
@@ -422,6 +436,7 @@ async function exportProject(mode) {
     } else a[game ? 'url' : 'data'] = await dataURL(r.blob);
   }
   if (mode === 'preview') {
+    p.previewLayout = P.ifid;
     p.ifid = crypto.randomUUID().toUpperCase();
     const html = compile(p, 'preview');
     modal(tr('Тест · ') + P.title, tr('<iframe title="Игра"></iframe>'), true);
@@ -437,7 +452,7 @@ async function exportProject(mode) {
     download(
       base + '.' + mode,
       text,
-      game ? (mode === 'html' ? 'text/html' : 'text/plain') : 'application/json'
+      game ? (mode === 'html' ? 'text/html' : 'text/plain') : 'application/json',
     );
 }
 async function importProject(file) {
@@ -447,7 +462,8 @@ async function importProject(file) {
     manifest = await read('Project.json', 'application/json');
   const p = JSON.parse(await manifest.blob.text()),
     cache = new Map();
-  if (![3, 4, 5, 6, 7].includes(p.version)) throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–1.6'));
+  if (![3, 4, 5, 6, 7, 8].includes(p.version))
+    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.1'));
   upgrade(p);
   check(p);
   for (const a of p.assets) {

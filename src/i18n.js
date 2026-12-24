@@ -14,7 +14,7 @@ function objectName(o) {
 function localizeDocument() {
   document.documentElement.lang = uiLang;
   document.title =
-    uiLang === 'en' ? 'Pereplet 1.6 · Text RPG editor' : 'Переплёт 1.6 · Конструктор текстовых RPG';
+    uiLang === 'en' ? 'Pereplet 2.1.1 · Text RPG editor' : 'Переплёт 2.1.1 · Конструктор текстовых RPG';
 }
 localizeDocument();
 function setLanguage(lang) {
@@ -51,7 +51,7 @@ function languageButtons() {
           bind(() => setLanguage(code)) +
           '>' +
           code.toUpperCase() +
-          '</button>'
+          '</button>',
       )
       .join('') +
     '</div>'
@@ -66,7 +66,7 @@ function languageSettings() {
           bind((e) => setLanguage(e.value), 'change') +
           '>' +
           opts(languages, uiLang) +
-          '</select>'
+          '</select>',
       ),
       wrap(
         tr('Язык интерфейса игры'),
@@ -74,34 +74,13 @@ function languageSettings() {
           bind((e) => edit(() => (P.language = e.value)), 'change') +
           '>' +
           opts(languages, P.language) +
-          '</select>'
-      )
+          '</select>',
+      ),
     ) +
     hint(
       tr(
-        'Язык редактора сохраняется в браузере. Язык игры применяется к системным надписям в тесте и экспорте. Тексты проекта не переводятся.'
-      )
+        'Язык редактора сохраняется в браузере. Язык игры применяется к системным надписям в тесте и экспорте. Тексты проекта не переводятся.',
+      ),
     )
   );
-}
-// Only translate our bundled example, once on opening. Never scan a user project for strings.
-function exampleProject() {
-  const copy = clone(DEMO);
-  if (uiLang === 'en') {
-    const visit = (o) => {
-      if (!o || typeof o !== 'object' || o.system) return;
-      for (const [key, value] of Object.entries(o)) {
-        if (key === 'data') continue;
-        if (typeof value === 'string' && Object.hasOwn(DEMO_EN, value)) o[key] = DEMO_EN[value];
-        else visit(value);
-      }
-    };
-    visit(copy);
-    copy.language = 'en';
-    // Give the translated demo its own browser save slot.
-    copy.ifid = '3BBBC193-80B1-420C-87BF-1A5144A75C85';
-    const runes = copy.assets.find((a) => a.id === 'rrunes');
-    if (runes && EN_RUNES) Object.assign(runes, EN_RUNES);
-  }
-  return copy;
 }

@@ -12,6 +12,12 @@ const $ = (s) => document.querySelector(s),
     get actions() {
       return tr('Действия');
     },
+    get characters() {
+      return tr('Персонажи');
+    },
+    get stores() {
+      return tr('Хранилища');
+    },
     get assets() {
       return tr('Ресурсы');
     },
@@ -20,6 +26,12 @@ const $ = (s) => document.querySelector(s),
     },
   };
 const singular = {
+  get characters() {
+    return tr('Персонаж');
+  },
+  get stores() {
+    return tr('Хранилище');
+  },
   get scenes() {
     return tr('Сцена');
   },
@@ -33,7 +45,7 @@ const singular = {
     return tr('Действие');
   },
 };
-const BACKUP = 'pereplet.project.v7';
+const BACKUP = 'pereplet.project.v8';
 let P,
   area = 'scenes',
   selected = {},
@@ -95,7 +107,15 @@ function changed() {
 }
 function edit(fn, refresh = true, field = null) {
   remember(field);
+  const oldName = area === 'characters' ? current()?.name : null;
   fn();
+  if (oldName && current()?.name !== oldName && current()?.stats) {
+    const c = current();
+    for (const id of [c.level, c.points, ...c.stats.map((r) => r.id)]) {
+      const p = by(P.params, id);
+      if (p && p.cat === 'Персонажи/' + oldName) p.cat = 'Персонажи/' + c.name;
+    }
+  }
   changed();
   if (refresh) render();
   else {
@@ -109,14 +129,14 @@ function edit(fn, refresh = true, field = null) {
   }
 }
 function loadProject(obj, ask = true, stored = null, autoSave = true) {
-  const old = obj.version < 7;
+  const old = obj.version < 8;
   const { p, cache } = unpack(obj, stored);
   if (
     ask &&
     !confirm(
       tr(
-        'Заменить текущий проект и его автокопию? Сохраните важные правки в JSON или ZIP перед заменой.'
-      )
+        'Заменить текущий проект и его автокопию? Сохраните важные правки в JSON или ZIP перед заменой.',
+      ),
     )
   )
     return;
@@ -138,7 +158,7 @@ function loadProject(obj, ask = true, stored = null, autoSave = true) {
   lastField = null;
   render(true);
   if (autoSave) backup();
-  if (old) toast(tr('Проект обновлён до версии 1.6. Сохраните новую копию.'));
+  if (old) toast(tr('Проект обновлён до версии 2.1.1. Сохраните новую копию.'));
 }
 function go(k, id) {
   area = k;
@@ -179,11 +199,13 @@ function create(copy = false) {
       o.y += H + 44;
   }
   edit(() => {
+    if (area === 'characters') setupCharacter(o, copy ? current() : null);
+    if (area === 'scenes' && copy) duplicateBlocks(o);
     if (area === 'params')
       P.params.splice(
         P.params.findIndex((x) => x.system),
         0,
-        o
+        o,
       );
     else P[area].push(o);
     selected[area] = o.id;
@@ -205,6 +227,7 @@ function remove() {
   if (area === 'assets') return removeAsset();
   let o = current();
   if (!o || o.system) return;
+  if (o.id === P.main) return toast(tr('Основное хранилище нужно для совместимости'));
   if (area === 'scenes' && P.scenes.length === 1) return toast(tr('Нужна хотя бы одна сцена.'));
   const used = [...(check(P).uses.get(o.id) || [])].filter((x) => x !== o);
   if (
@@ -219,12 +242,14 @@ function remove() {
               .map((o) => (o === P ? tr('Настройки проекта') : o.name))
               .join('», «') +
             tr('». Исправьте их перед экспортом.')
-          : '')
+          : ''),
     )
   )
     return;
   edit(() => {
     let index = P[area].indexOf(o);
+    if (area === 'items') for (const b of P.stores) delete b.stock[o.id];
+    if (area === 'characters') for (const b of P.stores) if (b.owner === o.id) b.owner = '';
     P[area].splice(index, 1);
     selected[area] = P[area][Math.max(0, index - 1)]?.id;
     if (P.start === o.id) P.start = P.scenes[0].id;
@@ -240,7 +265,7 @@ function menu(el, entries) {
       button(label, k, () => {
         pop.hidden = true;
         fn();
-      })
+      }),
     )
     .join('');
   pop.hidden = false;
@@ -278,9 +303,10 @@ function fileMenu(el) {
     [tr('Открыть JSON или ZIP…'), 'file', () => $('#import').click()],
     [tr('Сохранить JSON'), 'save', saveProject],
     [tr('Сохранить проект ZIP'), 'save', () => run('project')],
-    [tr('Открыть пример'), 'book', () => loadProject(exampleProject())],
+    [tr('Демонстрации · ') + catalog.length, 'book', demoMenu],
     [tr('Настройки проекта'), 'settings', () => go('settings')],
-    [tr('Пример · Тренировочный двор'), 'book', () => loadProject(trainingProject())],
+    [tr('Подключить папку demos…'), 'folder', chooseFolder],
+    [tr('Генератор SHA-256'), 'settings', () => hashDialog()],
   ]);
 }
 function modal(title, body, wide = false) {
@@ -294,7 +320,12 @@ function modal(title, body, wide = false) {
     '</div>' +
     body;
   d.showModal();
+  sizeDialog = editorSizes.dialog(d, wide ? 'preview' : 'dialog');
+  sizeDialog();
   d.onclose = () => {
+    if (d.open) return;
+    sizeDialog = () => {};
+    d.style.width = d.style.height = '';
     d.innerHTML = '';
   };
 }
@@ -313,20 +344,20 @@ function report() {
                   $('#modal').close();
                   go(x.area, x.id);
                 },
-                x.warn ? '' : 'danger'
-              )
+                x.warn ? '' : 'danger',
+              ),
             )
             .join('')
         : '<p class="success">' + ico('check') + tr(' Ошибок и битых ссылок нет.</p>')) +
-      '</div>'
+      '</div>',
   );
 }
 function help() {
   modal(
     tr('Как начать'),
-    tr(
-      '<div class="report help"><p><b>Проект</b> · Нажмите на название вверху, чтобы начать с пустой истории, вернуть пример или открыть JSON. Ctrl+S скачивает JSON. Для крупных игр используйте «Сохранить проект ZIP».</p><p><b>Язык</b> · RU и EN переключают интерфейс редактора. В настройках отдельно выбирается язык игры. Откройте пример заново, чтобы получить его на языке редактора.</p><p><b>Инвентарь</b> · В настройках боковой панели выберите блок «Инвентарь» и режим «Кнопка с окном». В сцене или подсцене можно добавить выбор с переходом «Открыть инвентарь». Предметы используются без нового хода.</p><p><b>История</b> · Перемещайте сцены мышью. Во вкладке «Выборы» задайте переход. В разделе «Выборы» смените режим перехода на «Открыть подсцену». Выберите любую сцену. Для выхода добавьте выбор «Закрыть текущую подсцену» или «Закрыть все подсцены». Окна не создают ходов истории. «Остаться» пропускает действия выхода и входа.</p><p><b>Механики</b> · Создайте параметры и предметы. Для вложенных категорий используйте знак /. В «Действиях» соберите операции и свяжите их с предметами или выборами.</p><p><b>Панели</b> · Откройте «Настройки» и выберите левую или правую панель. Через «Добавить блок» выберите «Параметр» и настройте его вид. Правая панель свёрнута до нажатия стрелки. В «Истории» потяните за левую границу редактора или разверните его кнопкой в заголовке.</p><p><b>Ресурсы</b> · Перетащите файлы в раздел «Ресурсы». Затем в сцене добавьте нужный тип блока и выберите файл. Мини-игры запускайте только из доверенных источников.</p><p><b>Тест</b> · Запускает игру в этом окне. «Экспорт» скачивает готовый HTML или исходник Twee.</p><p>Ctrl+Z / Ctrl+Y — отмена и повтор. Копия в браузере хранит только последний проект.</p></div>'
-    )
+    uiLang === 'en'
+      ? '<div class="report help"><p><b>Project</b> · Click the title to import JSON or ZIP. The book button opens the demo catalog. Ctrl+S saves JSON. Ctrl+Z and Ctrl+Y undo and redo changes.</p><p><b>Panels</b> · Drag a divider or focus it with Tab and use the arrow keys. Double-click to reset.</p><p><b>Story</b> · Place buttons among text, fields and media. An input field can pass its value directly to an action. Use a button group for a row of choices.</p><p><b>Actions</b> · Choose the return type and add Return value. Functions modify only local variables. Display a function result with a Computed value block.</p><p><b>Characters and storage</b> · Link stats to parameters and place a status block. Create currency items, add prices and select payment sources in a trade block.</p><p><b>Settings</b> · Edit the calendar, sidebars and styles. Use Test to play. Export a standalone HTML game, a ZIP or Twee. Only open mini-games you trust.</p></div>'
+      : '<div class="report help"><p><b>Проект</b> · Нажмите название сверху для импорта JSON, ZIP и демонстраций. Ctrl+S скачивает JSON. Ctrl+Z и Ctrl+Y отменяют и возвращают правки.</p><p><b>Панели</b> · Потяните за разделитель. Двойной щелчок вернёт исходный размер. Можно выбрать разделитель клавишей Tab и менять размер стрелками.</p><p><b>История</b> · Добавьте кнопку между блоками или внутри группы. Настройте переход и действия. У поля ввода можно отключить запись в параметр и передать значение прямо в действие.</p><p><b>Действия</b> · Выберите тип результата и добавьте операцию «Вернуть значение». Такая функция меняет только локальные переменные. Для показа результата добавьте блок «Вычисляемое значение».</p><p><b>Персонажи</b> · Добавьте характеристики и блок статуса. Для торговли отметьте предмет как валюту, задайте цены и наполните хранилища.</p><p><b>Настройки</b> · Здесь находятся календарь, обе панели и стили. Время движется только по команде автора.</p><p><b>Проверка</b> ищет ошибки. «Тест» запускает игру. «Экспорт» собирает HTML, ZIP или Twee. Подключайте мини-игры из доверенных источников.</p></div>',
   );
 }
 function run(mode) {
@@ -336,13 +367,13 @@ function run(mode) {
     totalBytes(mode === 'json' ? P.assets : usedAssets(P)) > 64 * 1024 ** 2 &&
     !confirm(
       tr(
-        'Большой файл с Base64 потребует много памяти. Для крупных проектов есть экспорт ZIP. Продолжить сборку одним файлом?'
-      )
+        'Большой файл с Base64 потребует много памяти. Для крупных проектов есть экспорт ZIP. Продолжить сборку одним файлом?',
+      ),
     )
   )
     return;
   return task(mode === 'preview' ? tr('Запускаю игру…') : tr('Собираю файлы…'), () =>
-    exportProject(mode)
+    exportProject(mode),
   );
 }
 function status() {
@@ -382,6 +413,7 @@ function header() {
     '</b>' +
     ico('down', 14) +
     '</button>' +
+    tool('book', tr('Демонстрации'), demoMenu) +
     tool('save', tr('Сохранить JSON · Ctrl+S'), saveProject) +
     '<div class="sep"></div>' +
     tr('<button id="undo" class="tool" title="Отменить · Ctrl+Z" ') +
@@ -410,7 +442,7 @@ function header() {
           [tr('Проект · JSON'), 'save', saveProject],
           [tr('Проект · ZIP с ресурсами'), 'file', () => run('project')],
         ]),
-      'accent'
+      'accent',
     );
   $('#nav').innerHTML =
     Object.entries(labels)
@@ -423,7 +455,7 @@ function header() {
           '>' +
           ico(k, 23) +
           v +
-          '</button>'
+          '</button>',
       )
       .join('') +
     '<div class="spacer"></div>' +
@@ -438,7 +470,7 @@ function folderPath(o) {
   return parts.length ? parts.slice(0, 12) : [tr('Без категории')];
 }
 function revealFolder(o) {
-  if (!o || !['params', 'items', 'actions'].includes(area)) return;
+  if (!o || !['params', 'items', 'actions', 'characters', 'stores'].includes(area)) return;
   let k = area;
   for (const p of folderPath(o)) {
     k += '/' + p;
@@ -514,10 +546,18 @@ function leaf(list) {
           area === 'params'
             ? types[o.type] + ' · ' + (o.system ? tr('Автоматически') : o.cat || tr('Без категории'))
             : area === 'items'
-              ? (o.cat || tr('Без категории')) + ' · ' + o.qty
-              : tr('Операции · ') + o.ops.length
+              ? (o.cat || tr('Без категории')) + ' · ' + (by(P.stores, P.main).stock[o.id] || 0)
+              : area === 'characters'
+                ? { npc: tr('НПС'), hero: tr('Игрок'), template: tr('Шаблон') }[o.role]
+                : area === 'stores'
+                  ? o.id === P.main
+                    ? tr('Основное')
+                    : Object.values(o.stock).filter(Boolean).length + tr(' позиций')
+                  : (o.returns ? 'ƒ ' + types[o.returns] + ' · ' : '') +
+                    tr('Операции · ') +
+                    o.ops.length,
         ) +
-        '</small></span></button>'
+        '</small></span></button>',
     )
     .join('');
 }
@@ -546,8 +586,8 @@ function listUI() {
               f.firstElementChild.setAttribute('aria-expanded', String(!i));
             }
           },
-          'link'
-        )
+          'link',
+        ),
       )
       .join('') +
     '</div><div id="entries">' +
@@ -567,7 +607,7 @@ function filter() {
     f.hidden = searching && !f.querySelector('.entry:not([hidden])');
     f.firstElementChild.setAttribute(
       'aria-expanded',
-      String(searching || !closedFolders.has(f.dataset.key))
+      String(searching || !closedFolders.has(f.dataset.key)),
     );
   }
   $('#filter').placeholder = n ? tr('Поиск') : tr('Нет совпадений');
@@ -584,74 +624,118 @@ function references(o) {
     .join('');
   return (
     '<div class="refs">' +
-    fold(o, 'refs', tr('Где используется · ') + refs.length, entries || hint(tr('Прямых ссылок нет.'))) +
+    fold(
+      o,
+      'refs',
+      tr('Где используется · ') + refs.length,
+      entries || hint(tr('Прямых ссылок нет.')),
+    ) +
     '</div>'
   );
 }
-const WIDTH_KEY = 'pereplet.inspector.width';
-let preferredWidth = 0;
-try {
-  preferredWidth = Number(localStorage.getItem(WIDTH_KEY)) || 0;
-} catch {}
-function sizeInspector() {
-  const box = $('.inspector.narrow'),
-    grip = $('#grip');
-  if (!box || !grip) return;
-  const total = $('#main').clientWidth;
-  const limit = Math.max(315, Math.min(total - 280, Math.round(total * 0.76)));
-  const width = Math.min(
-    limit,
-    Math.max(315, preferredWidth || Math.min(475, Math.max(355, Math.round(total * 0.33))))
-  );
-  box.style.width = (expanded ? total : width) + 'px';
-  grip.hidden = expanded;
-  $('#canvas').hidden = expanded;
-  box.classList.toggle('expanded', expanded);
-  grip.setAttribute('aria-valuenow', width);
-  grip.setAttribute('aria-valuemax', limit);
-  const btn = $('#expand');
-  btn.title = expanded ? tr('Восстановить обычный режим') : tr('Развернуть на всю область');
-  btn.setAttribute('aria-label', btn.title);
-  btn.setAttribute('aria-pressed', String(expanded));
-  btn.innerHTML = ico(expanded ? 'panel' : 'fit');
+const editorSizes = panelSizer('editor');
+let sizeDialog = () => {},
+  sizeArea = () => {};
+function fitMap() {
+  if ($('#canvas') && !expanded) fit();
 }
-function wireInspector() {
-  const grip = $('#grip');
-  if (!grip) return;
-  const save = () => {
-    preferredWidth = $('.inspector.narrow').offsetWidth;
-    try {
-      localStorage.setItem(WIDTH_KEY, String(preferredWidth));
-    } catch {}
-  };
-  grip.onpointerdown = (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const start = e.clientX,
-      w = $('.inspector.narrow').offsetWidth;
-    grip.setPointerCapture(e.pointerId);
-    document.body.classList.add('resizing');
-    grip.onpointermove = (ev) => {
-      preferredWidth = w + start - ev.clientX;
-      sizeInspector();
-    };
-  };
-  grip.onlostpointercapture = () => {
-    grip.onpointermove = null;
-    document.body.classList.remove('resizing');
-    save();
-    fit();
-  };
-  grip.onkeydown = (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      preferredWidth = $('.inspector.narrow').offsetWidth + (e.key === 'ArrowLeft' ? 24 : -24);
-      sizeInspector();
-      save();
-      fit();
+function wireNavigation() {
+  const nav = $('#nav');
+  const grip = editorSizes.grip(
+    'nav',
+    tr('Ширина меню'),
+    {
+      bounds: () => [
+        58,
+        Math.min(250, $('#workspace').clientWidth - 605),
+        innerWidth <= 1080 ? 84 : 101,
+      ],
+      paint: (n) => {
+        nav.style.width = n + 'px';
+        nav.classList.toggle('compact', n < 84);
+        nav.classList.toggle('roomy', n >= 158);
+        sizeArea();
+      },
+      done: fitMap,
+    },
+    $('#navGrip'),
+  );
+  nav.after(grip);
+  grip.id = 'navGrip';
+  for (const b of nav.querySelectorAll('button')) {
+    b.title = b.textContent;
+    b.setAttribute('aria-label', b.title);
+  }
+  grip.syncSize();
+}
+function wireArea() {
+  const main = $('#main'),
+    box = $('.inspector'),
+    list = $('.list');
+  const split = editorSizes.grip('list.' + area, tr('Ширина списка'), {
+    bounds: () => [
+      215,
+      main.clientWidth - 342,
+      innerWidth <= 720
+        ? 256
+        : innerWidth <= 900
+          ? 290
+          : Math.max(320, Math.min(520, innerWidth * 0.33)),
+    ],
+    paint: (n) => {
+      list.style.width = n + 'px';
+      list.classList.toggle('tight', n < 325);
+    },
+  });
+  if (list) list.after(split);
+  const width = editorSizes.grip('content.' + area, tr('Ширина содержимого'), {
+    factor: 2,
+    bounds: () => [Math.min(342, box.clientWidth), box.clientWidth, area === 'settings' ? 780 : 1250],
+    paint: (n) => {
+      box.style.setProperty('--reading', n + 'px');
+      width.style.left = Math.round((main.clientWidth + n) / 2 - 18) + 'px';
+    },
+  });
+  width.classList.add('readingGrip');
+  if (!list) main.append(width);
+  const scene = area === 'scenes';
+  const divider = scene
+    ? editorSizes.grip(
+        'scene',
+        tr('Ширина редактора сцены'),
+        {
+          factor: -1,
+          bounds: () => {
+            const total = main.clientWidth;
+            return [Math.min(315, total - 12), total - 286, Math.min(475, Math.max(355, total * 0.33))];
+          },
+          paint: (n) => (box.style.width = n + 'px'),
+          done: fitMap,
+        },
+        $('#grip'),
+      )
+    : null;
+  sizeArea = () => {
+    if (list) {
+      split.syncSize();
+      return;
     }
+    if (scene) {
+      divider.hidden = expanded;
+      $('#canvas').hidden = expanded;
+      box.classList.toggle('expanded', expanded);
+      if (expanded) box.style.width = '100%';
+      else divider.syncSize();
+      const btn = $('#expand');
+      btn.title = expanded ? tr('Восстановить обычный режим') : tr('Развернуть на всю область');
+      btn.setAttribute('aria-label', btn.title);
+      btn.setAttribute('aria-pressed', String(expanded));
+      btn.innerHTML = ico(expanded ? 'panel' : 'fit');
+    }
+    width.hidden = scene && !expanded;
+    if (!width.hidden) width.syncSize();
   };
-  sizeInspector();
+  sizeArea();
 }
 
 function render(reset = false) {
@@ -660,6 +744,8 @@ function render(reset = false) {
   $('#popup').hidden = true;
   handlers = [];
   header();
+  sizeArea = () => {};
+  wireNavigation();
   if (area === 'assets') {
     if (!current()) selected.assets = P.assets[0]?.id;
     $('#main').innerHTML =
@@ -686,7 +772,7 @@ function render(reset = false) {
       (area === 'scenes'
         ? graphHTML() +
           tr(
-            '<div id="grip" title="Потяните для изменения ширины" role="separator" tabindex="0" aria-label="Ширина редактора сцены" aria-valuemin="315" aria-orientation="vertical"></div>'
+            '<div id="grip" title="Потяните для изменения ширины" role="separator" tabindex="0" aria-label="Ширина редактора сцены" aria-valuemin="315" aria-orientation="vertical"></div>',
           )
         : listUI()) +
       '<div class="inspector ' +
@@ -700,7 +786,7 @@ function render(reset = false) {
         ? '<button id="expand" class="tool"' +
           bind(() => {
             expanded = !expanded;
-            sizeInspector();
+            sizeArea();
             if (!expanded) fit();
           }) +
           '></button>'
@@ -713,7 +799,7 @@ function render(reset = false) {
       references(o) +
       '</div>';
     if (area === 'scenes') {
-      wireInspector();
+      wireArea();
       initGraph();
     } else {
       $('#filter').oninput = (e) => {
@@ -724,6 +810,7 @@ function render(reset = false) {
       $('#entries').scrollTop = scroll;
     }
   }
+  if (area !== 'scenes') wireArea();
   if (area === 'settings') previewStyles();
   $('.inspector').scrollTop = pos;
   status();
@@ -737,7 +824,7 @@ for (let type of ['click', 'input', 'change', 'toggle']) {
       if (type === 'click' && target.tagName === 'BUTTON') e.preventDefault();
       handlers[target.dataset[type]]?.(target, e);
     },
-    type === 'toggle'
+    type === 'toggle',
   );
 }
 document.addEventListener('pointerdown', (e) => {
@@ -764,10 +851,9 @@ window.addEventListener('pagehide', () => {
   if (P) backup();
 });
 window.addEventListener('resize', () => {
-  if ($('#canvas')) {
-    sizeInspector();
-    if (!expanded) fit();
-  }
+  $('#navGrip')?.syncSize();
+  fitMap();
+  sizeDialog();
 });
 document.addEventListener('dragover', (e) => {
   if (e.dataTransfer.types.includes('Files')) e.preventDefault();
@@ -780,3 +866,4 @@ document.addEventListener('drop', (e) => {
   task(tr('Добавляю ресурсы…'), () => addFiles(files));
 });
 boot();
+discoverDemos();

@@ -1,6 +1,7 @@
 // Executed inside SugarCube as Story JavaScript.
 function player(P, rules) {
   const R = rules(P);
+  const sizes = panelSizer(P.previewLayout ? 'preview.' + P.previewLayout : 'game.' + P.ifid);
   document.documentElement.lang = P.language;
   // Start a new run on opening the HTML. Explicit slot and disk saves stay intact.
   SugarCube.session.delete('state');
@@ -10,7 +11,7 @@ function player(P, rules) {
     rightScroll = 0,
     rightClosed = !P.theme.rightOpen || innerWidth < 880;
   const styles = new Map(P.styles.map((x) => [x.id, x]));
-  Config.saves.id = 'pereplet-' + P.ifid;
+  Config.saves.id = 'pereplet-2-' + P.ifid;
   Config.saves.maxSlotSaves = 1;
   Config.saves.maxAutoSaves = 0;
   Config.passages.nobr = true;
@@ -53,8 +54,8 @@ function player(P, rules) {
             'notice',
             s.startError
               ? tr('Ошибка при входе. ') + s.startError
-              : tr('Сцена отсутствует в этой версии игры.')
-          )
+              : tr('Сцена отсутствует в этой версии игры.'),
+          ),
         );
         let again = el('button', '', tr('Начать заново'));
         again.onclick = () => location.reload();
@@ -148,7 +149,8 @@ function player(P, rules) {
         State.variables.rpg = next;
         Engine.play('Scene_' + next.scene);
       }
-      const values = (state) => JSON.stringify([state.p, state.i]);
+      const values = (state) =>
+        JSON.stringify([state.p, state.i, state.bags, state.active, state.fields, state.rolls]);
       function commitLocal(next, changed) {
         // Keep history independent of later in-place edits to active variables.
         const snapshot = JSON.parse(JSON.stringify(next));
@@ -173,6 +175,7 @@ function player(P, rules) {
         const layer = layers.pop();
         if (layers.length) layers.at(-1).window.inert = false;
         releaseContent(layer.body);
+        layer.observer?.disconnect();
         layer.window.close();
         layer.window.remove();
         root.classList.toggle('hasSubscene', !!layers.length);
@@ -211,9 +214,12 @@ function player(P, rules) {
             e.stopPropagation();
             if (!e.repeat) close.click();
           });
-          layers.at(-1).refresh = inventoryUI(body, source?.cat ?? null);
+          layers.at(-1).refresh = inventoryUI(body, source?.cat ?? null, source?.store);
         } else draw(child, body, true);
         wnd.showModal();
+        const l = layers.at(-1);
+        l.sizeDialog = sizes.dialog(wnd, bag ? 'inventory' : 'subscene', () => l.resizeBag?.());
+        l.sizeDialog();
       }
       $(document).one(':passageinit', () => {
         while (layers.length) drop();
@@ -257,7 +263,7 @@ function player(P, rules) {
           to,
           mode,
           score,
-          fields
+          fields,
         );
         if (!local) return move(next);
         const parentLog = s.log;
@@ -293,7 +299,7 @@ function player(P, rules) {
         tr('Вперёд'),
         () => Engine.forward(),
         State.activeIndex + 1 < State.size,
-        'forward'
+        'forward',
       );
       const collapse = button(
         '',
@@ -303,7 +309,7 @@ function player(P, rules) {
           layout();
         },
         true,
-        'collapse'
+        'collapse',
       );
       const toggleRight = button(
         '',
@@ -313,9 +319,97 @@ function player(P, rules) {
           layout();
         },
         true,
-        'collapseRight'
+        'collapseRight',
       );
       if (P.rightbar.length) root.append(toggleRight);
+      let leftWidth = 0,
+        rightWidth = 0;
+      const screenWidth = () => document.documentElement.clientWidth || innerWidth;
+      function limits() {
+        const w = screenWidth(),
+          two = w >= 880 && !collapsed && !rightClosed && P.rightbar.length;
+        const budget = Math.max(0, w - 352),
+          min = Math.min(230, w - 68);
+        const desiredL = Math.max(min, sizes.read('left') || P.theme.sidebarWidth),
+          desiredR = Math.max(min, sizes.read('right') || P.theme.rightWidth);
+        // Even when the browser window shrinks, leave the passage readable.
+        const left = two
+          ? Math.min(
+              budget - min,
+              Math.max(min, Math.floor((budget * desiredL) / (desiredL + desiredR))),
+            )
+          : 0;
+        const full = w - 68;
+        return {
+          l: [
+            min,
+            two ? (desiredL + desiredR > budget ? left : budget - desiredR) : w < 700 ? full : budget,
+            P.theme.sidebarWidth,
+          ],
+          r: [
+            min,
+            two
+              ? desiredL + desiredR > budget
+                ? budget - left
+                : budget - desiredL
+              : w < 880
+                ? full
+                : budget,
+            P.theme.rightWidth,
+          ],
+        };
+      }
+      const storySpace = () =>
+        screenWidth() -
+        (!collapsed && innerWidth >= 700 ? leftWidth : 0) -
+        (!rightClosed && P.rightbar.length && innerWidth >= 880 ? rightWidth : 0);
+      const storyGrip = sizes.grip('story', tr('Ширина текста'), {
+        factor: 2,
+        bounds: () => [Math.min(352, storySpace()), storySpace(), P.theme.storyWidth],
+        paint: (n) => {
+          root.style.setProperty('--story', n + 'px');
+          storyGrip.style.right =
+            Math.max(
+              0,
+              Math.round((storySpace() - n) / 2) +
+                (!rightClosed && P.rightbar.length && innerWidth >= 880 ? rightWidth : 0) +
+                (innerWidth < 700 ? 4 : 17),
+            ) + 'px';
+        },
+      });
+      storyGrip.classList.add('storyGrip');
+      const leftGrip = sizes.grip('left', tr('Левая панель'), {
+        bounds: () => limits().l,
+        paint: (n) => {
+          leftWidth = n;
+          root.style.setProperty('--side', n + 'px');
+          root.style.setProperty('--w', n + 'px');
+          storyGrip.syncSize();
+        },
+      });
+      const rightGrip = sizes.grip('right', tr('Правая панель'), {
+        factor: -1,
+        bounds: () => limits().r,
+        paint: (n) => {
+          rightWidth = n;
+          root.style.setProperty('--right', n + 'px');
+          root.style.setProperty('--rw', n + 'px');
+          storyGrip.syncSize();
+        },
+      });
+      aside.append(leftGrip);
+      if (P.rightbar.length) right.append(rightGrip);
+      root.append(storyGrip);
+      function updateWidths() {
+        leftGrip.syncSize();
+        if (P.rightbar.length) rightGrip.syncSize();
+        storyGrip.syncSize();
+        storyGrip.hidden =
+          storySpace() <= 352 ||
+          (!collapsed && innerWidth < 700) ||
+          (!rightClosed && P.rightbar.length && innerWidth < 880);
+      }
+
       function layout() {
         const closed = rightClosed || !P.rightbar.length;
         root.classList.toggle('rightClosed', closed);
@@ -330,10 +424,14 @@ function player(P, rules) {
         collapse.title = collapsed ? tr('Развернуть панель') : tr('Свернуть панель');
         collapse.setAttribute('aria-label', collapse.title);
         aside.inert = collapsed;
+        updateWidths();
       }
       root.append(collapse);
       layout();
       function resize() {
+        updateWidths();
+        sizeSaves();
+        for (const l of layers) l.sizeDialog?.();
         if (innerWidth < 880 && !collapsed && !rightClosed && P.rightbar.length) {
           rightClosed = true;
           layout();
@@ -396,7 +494,7 @@ function player(P, rules) {
             status.textContent = tr('Ошибка сохранения. ') + e.message;
           }
         },
-        local
+        local,
       );
       dialog.append(
         el('h2', '', tr('Сохранения')),
@@ -406,13 +504,15 @@ function player(P, rules) {
         button(tr('В файл'), () => Save.disk.save('Progress')),
         button(tr('Из файла'), () => file.click()),
         file,
-        button(tr('Закрыть'), () => dialog.close(), true, 'closeSave')
+        button(tr('Закрыть'), () => dialog.close(), true, 'closeSave'),
       );
       root.append(dialog);
+      const sizeSaves = sizes.dialog(dialog, 'saves');
       foot.append(
         button(tr('Сохранения'), () => {
           slot();
           dialog.showModal();
+          sizeSaves();
         }),
         button(tr('Заново'), () => {
           if (!confirm(tr('Начать игру заново?'))) return;
@@ -420,7 +520,7 @@ function player(P, rules) {
           State.reset();
           panelScroll = rightScroll = 0;
           move(initial);
-        })
+        }),
       );
       function minigame(b, a) {
         const box = el('div', 'mini');
@@ -466,7 +566,7 @@ function player(P, rules) {
                 b[x.result],
                 b[x.result + 'To'],
                 b[x.result + 'Mode'] || 'story',
-                b.score ? { id: b.score, value: x.score } : null
+                b.score ? { id: b.score, value: x.score } : null,
               );
             } catch (err) {
               alertMsg(err.message);
@@ -493,8 +593,8 @@ function player(P, rules) {
             el(
               'small',
               'notice',
-              tr('Не удалось открыть «') + a.name + tr('». Проверьте файл и формат.')
-            )
+              tr('Не удалось открыть «') + a.name + tr('». Проверьте файл и формат.'),
+            ),
           );
         };
         if (av) {
@@ -518,7 +618,7 @@ function player(P, rules) {
           '<path d="M9 5V4a2 2 0 012-2h2a2 2 0 012 2v1M8 5h8a4 4 0 014 4v10a2 2 0 01-2 2H6a2 2 0 01-2-2V9a4 4 0 014-4ZM8 21v-6a2 2 0 012-2h4a2 2 0 012 2v6M9 9h6M12 13v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>';
         return svg;
       }
-      function inventoryUI(body, category) {
+      function inventoryUI(body, category, store) {
         const filter = el('div', 'bagFilter'),
           search = el('input'),
           cats = el('select'),
@@ -540,13 +640,34 @@ function player(P, rules) {
         sort.append(
           new Option(tr('По порядку'), 'order'),
           new Option(tr('По названию'), 'name'),
-          new Option(tr('По количеству'), 'qty')
+          new Option(tr('По количеству'), 'qty'),
         );
         filter.append(search);
         if (category === null) filter.append(cats);
         filter.append(sort);
-        grid.append(list, detail);
+        const split = sizes.grip('bag.columns', tr('Ширина списка предметов'), {
+          bounds: () => [154, grid.clientWidth - 210, (grid.clientWidth - 14) * 0.43],
+          paint: (n) => grid.style.setProperty('--bag-list', n + 'px'),
+        });
+        const stacked = sizes.grip('bag.rows', tr('Высота списка предметов'), {
+          y: true,
+          bounds: () => [62, Math.max(80, grid.clientHeight - 110), grid.clientHeight * 0.42],
+          paint: (n) => grid.style.setProperty('--bag-top', n + 'px'),
+        });
+        grid.append(list, split, stacked, detail);
         body.append(notice, filter, grid);
+        const layer = layers.at(-1);
+        layer.resizeBag = () => {
+          if (!layer.window.open) return;
+          const narrow = grid.clientWidth < 508;
+          grid.classList.toggle('stacked', narrow);
+          split.hidden = narrow;
+          stacked.hidden = !narrow;
+          (narrow ? stacked : split).syncSize();
+        };
+        layer.observer = new ResizeObserver(layer.resizeBag);
+        layer.observer.observe(grid);
+
         log.setAttribute('role', 'status');
         notice.setAttribute('role', 'alert');
         const icon = (i) => {
@@ -566,7 +687,7 @@ function player(P, rules) {
             title.append(
               icon(item),
               el('strong', '', item.name),
-              el('b', 'bagCount', '× ' + s.i[item.id])
+              el('b', 'bagCount', '× ' + R.bag(s, store)[item.id]),
             );
             detail.append(title);
             if (item.cat) detail.append(el('small', 'bagPath', item.cat));
@@ -581,7 +702,7 @@ function player(P, rules) {
             else detail.append(el('small', '', tr('Нет действий')));
           } else
             detail.append(
-              el('p', 'bagEmpty', owned.length ? tr('Ничего не найдено') : tr('Инвентарь пуст'))
+              el('p', 'bagEmpty', owned.length ? tr('Ничего не найдено') : tr('Инвентарь пуст')),
             );
           detail.append(log);
           detail.scrollTop = 0;
@@ -592,10 +713,11 @@ function player(P, rules) {
           filtered = owned.filter(
             (i) =>
               (category !== null || !cats.value || cats.value === ':' + i.cat) &&
-              (!query || [i.name, i.desc, i.cat].join(' ').toLowerCase().includes(query))
+              (!query || [i.name, i.desc, i.cat].join(' ').toLowerCase().includes(query)),
           );
           if (sort.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name, P.language));
-          if (sort.value === 'qty') filtered.sort((a, b) => s.i[b.id] - s.i[a.id]);
+          if (sort.value === 'qty')
+            filtered.sort((a, b) => R.bag(s, store)[b.id] - R.bag(s, store)[a.id]);
           if (!filtered.some((i) => i.id === selected)) selected = filtered[0]?.id || '';
           if (reset) selected = filtered[0]?.id || '';
           list.replaceChildren();
@@ -612,13 +734,13 @@ function player(P, rules) {
                   describe();
                 },
                 true,
-                'bagEntry'
+                'bagEntry',
               );
               entry.replaceChildren(icon(i), el('span', '', i.name), el('b', 'bagAmount'));
               entries.set(i.id, entry);
             }
             entry.setAttribute('aria-pressed', String(i.id === selected));
-            entry.lastElementChild.textContent = '× ' + s.i[i.id];
+            entry.lastElementChild.textContent = '× ' + R.bag(s, store)[i.id];
             batch.append(entry);
           }
           list.append(batch);
@@ -626,7 +748,9 @@ function player(P, rules) {
           describe();
         }
         function refresh() {
-          owned = P.items.filter((i) => s.i[i.id] > 0 && (category === null || category === i.cat));
+          owned = P.items.filter(
+            (i) => R.bag(s, store)[i.id] > 0 && (category === null || category === i.cat),
+          );
           const prev = cats.value;
           cats.replaceChildren(new Option(tr('Все категории'), ''));
           for (const cat of new Set(owned.map((i) => i.cat)))
@@ -651,7 +775,7 @@ function player(P, rules) {
           row.title = p.desc;
           row.append(
             el('span', '', p.system ? tr(p.name) : p.name),
-            el('b', '', R.fmt('⟦' + p.id + '⟧', s) + (b.view === 'bar' && p.max ? ' / ' + max : ''))
+            el('b', '', R.fmt('⟦' + p.id + '⟧', s) + (b.view === 'bar' && p.max ? ' / ' + max : '')),
           );
           if (b.view === 'points') {
             const count = Math.max(0, Math.floor(v / b.step)),
@@ -676,10 +800,10 @@ function player(P, rules) {
             panel.append(bar);
           }
         }
-        function item(i) {
+        function item(i, store) {
           const box = el('section');
           if (i.image) box.append(image(i.image));
-          box.append(el('b', '', i.name + ' × ' + s.i[i.id]), el('small', '', i.desc));
+          box.append(el('b', '', i.name + ' × ' + R.bag(s, store)[i.id]), el('small', '', i.desc));
           for (const link of i.links) {
             const a = actions.get(link.id);
             box.append(linkedButton(link, link.name || a.name, matches(link.when)));
@@ -701,7 +825,7 @@ function player(P, rules) {
             return;
           }
           let list = inventory
-            ? P.items.filter((i) => s.i[i.id] > 0)
+            ? P.items.filter((i) => R.bag(s, b.store)[i.id] > 0)
             : P.params.filter((p) => !p.system).sort((a, b) => a.order - b.order);
           const cats = new Map();
           for (const x of list) {
@@ -714,12 +838,18 @@ function player(P, rules) {
           if (inventory && !cats.size) panel.append(el('small', '', tr('Пусто')));
           for (const [cat, entries] of cats) {
             if (cat && b.cat === null) panel.append(el('h4', '', cat));
-            entries.forEach(inventory ? item : (p) => parameter(p));
+            entries.forEach(inventory ? (i) => item(i, b.store) : (p) => parameter(p));
           }
         }
         for (const b of blocks) {
           if (!matches(b.when)) continue;
           switch (b.kind) {
+            case 'computed':
+              panel.append(computed(b));
+              break;
+            case 'status':
+              panel.append(statusBlock(b));
+              break;
             case 'text':
               panel.append(el('p', '', R.fmt(b.text, s)));
               break;
@@ -742,14 +872,14 @@ function player(P, rules) {
             case 'inventory':
               if (b.kind === 'inventory' && b.display === 'window') {
                 const count = P.items.filter(
-                  (i) => s.i[i.id] > 0 && (b.cat === null || b.cat === i.cat)
+                  (i) => R.bag(s, b.store)[i.id] > 0 && (b.cat === null || b.cat === i.cat),
                 ).length;
                 const open = button(
                   b.name || tr('Инвентарь'),
                   () => act([], '', 'inventory', null, b),
                   true,
                   'bagButton',
-                  b.style
+                  b.style,
                 );
                 const label = el('span', '', open.textContent);
                 open.replaceChildren(bagIcon(), label, el('b', 'bagCount', String(count)));
@@ -766,8 +896,8 @@ function player(P, rules) {
                   () => act([], b.id, b.mode),
                   matches(b.enabled) && !(b.mode === 'page' && s.scene === b.id),
                   'sideAction',
-                  b.style
-                )
+                  b.style,
+                ),
               );
               break;
           }
@@ -787,14 +917,19 @@ function player(P, rules) {
       });
       draw(scene, story, false);
       function playerField(b, inputs) {
-        const p = params.get(b.id),
+        const p = b.save === false ? b : params.get(b.id),
           number = p.type === 'number',
           flag = p.type === 'boolean';
         const field = el('label', 'playerField');
-        const title = b.label || p.name;
+        const title = b.label || p.name || 'Значение';
         field.append(el('span', '', title + (b.required && p.type === 'string' ? ' *' : '')));
         const control = el(flag ? 'select' : !number && b.multiline ? 'textarea' : 'input');
         control.dataset.param = b.id;
+        control.dataset.key = b.key;
+        if (b.password && !b.multiline && !flag && !number) {
+          control.type = 'password';
+          control.autocomplete = 'off';
+        }
         if (flag) {
           control.append(new Option(tr('Да'), 'true'), new Option(tr('Нет'), 'false'));
         } else if (number) {
@@ -809,10 +944,14 @@ function player(P, rules) {
           control.required = b.required;
           if (b.multiline) control.rows = 3;
         }
-        control.value = String(s.p[b.id]);
+        control.value = String(b.save === false ? (s.fields[b.key] ?? b.initial) : s.p[b.id]);
         field.append(control);
         inputs.push(() => {
-          const value = flag ? control.value === 'true' : number ? control.valueAsNumber : control.value;
+          const value = flag
+            ? control.value === 'true'
+            : number
+              ? control.valueAsNumber
+              : control.value;
           if (number && b.integer && !Number.isInteger(value)) {
             control.focus();
             throw Error(tr('Введите целое число') + ' · ' + title);
@@ -824,75 +963,320 @@ function player(P, rules) {
             control.focus();
             throw Error(tr('Проверьте поле') + ' · ' + title);
           }
-          return { id: p.id, value, required: b.required, maxLength: b.maxLength };
+          return {
+            key: b.key,
+            save: b.save,
+            id: p.id,
+            value,
+            required: b.required,
+            maxLength: b.maxLength,
+          };
         });
         return field;
       }
+      function commitWidget(update) {
+        const next = JSON.parse(JSON.stringify(s));
+        next.log = [];
+        update(next);
+        if (!layers.length) return move(next);
+        commitLocal(next, true);
+        for (const [target, list] of [
+          [panel, P.sidebar],
+          [rightPanel, P.rightbar],
+        ]) {
+          const pos = target.scrollTop;
+          releaseContent(target);
+          target.replaceChildren();
+          sidebar(target, list);
+          target.scrollTop = pos;
+        }
+        updateBody();
+      }
+      function computed(b, state = s) {
+        const box = el('div', 'computed');
+        try {
+          const v = R.expr(b.value, state);
+          box.textContent =
+            (b.name ? b.name + ' · ' : '') +
+            (typeof v === 'boolean' ? (v ? tr('Да') : tr('Нет')) : String(v));
+        } catch (e) {
+          box.textContent = e.message;
+        }
+        return box;
+      }
+      function statusBlock(b) {
+        const c = P.characters.find((x) => x.id === b.id),
+          box = el('section', 'profile');
+        if (c.image && c.showImage) box.append(image(c.image));
+        box.append(el('strong', '', c.name));
+        if (c.showDesc && c.desc) box.append(el('small', '', c.desc));
+        const line = (label, v) => {
+          const row = el('div', 'profileLine');
+          row.append(el('span', '', label), el('b', '', String(v)));
+          box.append(row);
+          return row;
+        };
+        if (c.showLevel) line(tr('Уровень'), s.p[c.level]);
+        if (c.showPoints) line(tr('Свободные очки'), s.p[c.points]);
+        for (const r of c.stats) {
+          if (!r.visible) continue;
+          const p = params.get(r.id),
+            v = s.p[r.id],
+            hi = p.max ? R.expr(p.max, s) : null;
+          const row = line(
+            p.name,
+            (p.type === 'boolean' ? (v ? tr('Да') : tr('Нет')) : v) + (hi != null ? ' / ' + hi : ''),
+          );
+          if (b.allow && r.up) {
+            const cost = R.expr(r.cost, s),
+              ok =
+                s.p[c.points] >= cost &&
+                (hi == null || v + 1 <= hi) &&
+                Number.isSafeInteger(cost) &&
+                cost >= 0;
+            const plus = button('+', () => commitWidget((n) => R.raise(n, c, r)), ok, 'raise');
+            plus.setAttribute('aria-label', tr('Повысить · ') + p.name);
+            plus.title = tr('Стоимость · ') + cost;
+            row.append(el('small', 'cost', '−' + cost), plus);
+          }
+        }
+        return box;
+      }
+      function tradeBlock(b) {
+        const box = el('section', 'exchange');
+        const fmt = (n) => (Number.isFinite(n) ? String(Math.round(n * 10000) / 10000) : '∞');
+        for (const buy of [true, false]) {
+          const id = R.bagId(s, buy ? b.vendor : b.player),
+            store = P.stores.find((x) => x.id === id),
+            stock = R.bag(s, id),
+            t = R.totals(s, id);
+          const side = el('div', 'market');
+          side.append(
+            el('strong', '', store.name),
+            el(
+              'small',
+              'capacity',
+              Object.entries({ count: tr('Штук'), weight: tr('Вес'), volume: tr('Объём') })
+                .map(([k, n]) => n + ' ' + fmt(t[k]) + ' / ' + fmt(R.cap(s, id, k)))
+                .join('   ·   '),
+            ),
+          );
+          const balances = () => {
+            const sources = R.paySources(s, b, !buy);
+            return P.items
+              .filter((i) => i.currency && (!b.currencies.length || b.currencies.includes(i.id)))
+              .map((i) => i.name + ' × ' + sources.reduce((n, k) => n + (R.bag(s, k)[i.id] || 0), 0))
+              .join('   ·   ');
+          };
+          if (!b.free) side.append(el('small', 'balance', tr('Для оплаты · ') + (balances() || '—')));
+          const list = P.items.filter((i) => stock[i.id] > 0);
+          if (!list.length) side.append(el('small', '', tr('Пусто')));
+          for (const item of list) {
+            const row = el('div', 'marketRow'),
+              name = el('div', 'goods', item.name + ' × ' + stock[item.id]);
+            if (item.image) name.prepend(image(item.image));
+            name.title = item.desc;
+            row.append(name);
+            side.append(row);
+            const prices = b.free
+              ? []
+              : item.prices.filter((x) => !b.currencies.length || b.currencies.includes(x.id));
+            if (!(buy ? b.buy : b.sell) || (!b.free && !prices.length)) {
+              row.append(
+                el('small', '', !(buy ? b.buy : b.sell) ? tr('Направление закрыто') : tr('Нет цены')),
+              );
+              continue;
+            }
+            const qty = el('input', 'units');
+            qty.type = 'number';
+            qty.min = '1';
+            qty.step = '1';
+            qty.value = '1';
+            qty.setAttribute('aria-label', tr('Количество · ') + item.name);
+            const currency = el('select', 'payWith');
+            currency.setAttribute('aria-label', tr('Валюта · ') + item.name);
+            for (const x of prices)
+              currency.append(new Option(P.items.find((i) => i.id === x.id).name, x.id));
+            const offer = el('small', 'quote'),
+              unit = el('small', 'unitPrice'),
+              priceLine = el('div', 'priceLine');
+            if (!b.free) priceLine.append(unit);
+            priceLine.append(offer);
+            const attempt = (n) => R.deal(n, b, buy, item.id, qty.valueAsNumber, currency.value);
+            const submit = button(
+              b.free ? (buy ? tr('Взять') : tr('Отдать')) : buy ? tr('Купить') : tr('Продать'),
+              () => commitWidget(attempt),
+              true,
+              'deal',
+            );
+            function refresh() {
+              let label = '';
+              if (!b.free) {
+                const price = prices.find((p) => p.id === currency.value);
+                const name = currency.selectedOptions[0].text;
+                const rate = buy ? b.buyRate : b.sellRate;
+                const one = Number((price.amount * rate).toPrecision(14));
+                unit.textContent =
+                  tr('Цена за штуку') +
+                  ' · ' +
+                  one.toLocaleString(P.language, { maximumSignificantDigits: 14 }) +
+                  ' · ' +
+                  name;
+                label =
+                  tr('Итого ') +
+                  Math.max(0, R.priceTotal(price.amount, qty.valueAsNumber || 0, rate)) +
+                  ' · ' +
+                  name;
+              }
+              try {
+                attempt({ ...s });
+                submit.disabled = false;
+                offer.textContent = label;
+              } catch (e) {
+                submit.disabled = true;
+                offer.textContent = [label, e.message].filter(Boolean).join(' · ');
+              }
+              offer.classList.toggle('refused', submit.disabled);
+            }
+            qty.oninput = currency.onchange = refresh;
+            row.append(qty);
+            if (!b.free) row.append(currency);
+            row.append(submit);
+            if (!b.free) row.append(priceLine);
+            else row.append(offer);
+            refresh();
+          }
+          box.append(side);
+        }
+        return box;
+      }
       function draw(scene, story, modal) {
-        const inputs = [];
-        const readFields = () => inputs.map((read) => read());
+        const inputs = [],
+          readFields = () => inputs.map((f) => f()),
+          live = [];
         story.append(modal ? el('div', 'notice') : notice);
         if (!modal && s.origin) story.append(button(tr('Вернуться к сюжету'), resume, true, 'resume'));
-        // Retain the leading illustration(s) above the heading in migrated stories.
-        let heading = modal;
-        for (const b of scene.blocks) {
-          if (!matches(b.when)) continue;
-          if (!heading && !['image', 'animation'].includes(b.kind)) {
+        let heading = modal,
+          index = 0;
+        const title = () => {
+          if (!heading) {
             story.append(el('h1', '', scene.name));
             heading = true;
           }
-          story.append(
-            b.kind === 'input'
-              ? playerField(b, inputs)
-              : b.kind !== 'text'
-                ? media(b)
-                : el('p', '', R.fmt(b.text, s))
-          );
+        };
+        function renderBlocks(list, parent, style = '') {
+          for (const b of list) {
+            if (!matches(b.when)) continue;
+            if (!['image', 'animation'].includes(b.kind)) title();
+            switch (b.kind) {
+              case 'button': {
+                if (!modal && ['close', 'closeAll'].includes(b.mode)) break;
+                const ok = matches(b.enabled);
+                const btn = button(
+                  (ok ? '' : '🔒 ') + b.name,
+                  () => act(b.calls, b.to, b.mode, null, null, b.submit === false ? [] : readFields()),
+                  ok,
+                  'choiceButton',
+                  b.style || style,
+                );
+                btn.dataset.choice = String(index++);
+                parent.append(btn);
+                if (b.enabled.children.length)
+                  live.push((state) => {
+                    const enabled = R.test(b.enabled, state);
+                    btn.disabled = !enabled;
+                    btn.textContent = (enabled ? '' : '🔒 ') + b.name;
+                  });
+                break;
+              }
+              case 'sample':
+                renderBlocks(
+                  (s.rolls[b.key] || []).map((i) => b.blocks[i]).filter(Boolean),
+                  parent,
+                  style,
+                );
+                break;
+              case 'bundle':
+              case 'grid': {
+                const grid = b.kind === 'grid',
+                  box = el('div', grid ? 'choiceGrid' : 'contentGroup');
+                if (grid) {
+                  box.style.setProperty('--columns', b.columns);
+                  box.dataset.columns = b.columns;
+                }
+                renderBlocks(b.blocks, box, b.style || style);
+                if (box.childElementCount) {
+                  if (b.name) parent.append(el('h2', 'choiceHeading', b.name));
+                  parent.append(box);
+                }
+                break;
+              }
+              case 'input': {
+                const control = playerField(b, inputs);
+                const line = el('div', 'fieldRow');
+                line.append(control);
+                parent.append(line);
+                const submit = () => {
+                  const fields = readFields();
+                  if (
+                    !b.confirm?.length &&
+                    !b.confirmName &&
+                    fields.every((f) =>
+                      f.save !== false ? s.p[f.id] === f.value : s.fields[f.key] === f.value,
+                    )
+                  )
+                    return alertMsg(tr('Значения не изменились'));
+                  act(b.confirm || [], '', 'stay', null, null, fields);
+                };
+                if (!b.noApply)
+                  line.append(button(b.confirmName || tr('Применить'), submit, true, 'applyFields'));
+                if (!b.noApply && !b.multiline)
+                  control.onkeydown = (e) => {
+                    if (e.key === 'Enter' && !e.isComposing) {
+                      e.preventDefault();
+                      try {
+                        submit();
+                      } catch (error) {
+                        alertMsg(error.message);
+                      }
+                    }
+                  };
+                break;
+              }
+              case 'computed': {
+                const box = computed(b);
+                parent.append(box);
+                live.push((state) => (box.textContent = computed(b, state).textContent));
+                break;
+              }
+              case 'status':
+                parent.append(statusBlock(b));
+                break;
+              case 'trade':
+                parent.append(tradeBlock(b));
+                break;
+              case 'text':
+                parent.append(el('p', '', R.fmt(b.text, s)));
+                break;
+              default:
+                parent.append(media(b));
+            }
+          }
         }
-        if (!heading) story.append(el('h1', '', scene.name));
-        if (inputs.length) {
-          const apply = button(
-            tr('Применить'),
-            () => {
-              const fields = readFields();
-              if (fields.every((f) => s.p[f.id] === f.value))
-                return alertMsg(tr('Значения не изменились'));
-              act([], '', 'stay', null, null, fields);
-            },
-            true,
-            'applyFields'
-          );
-          story.append(apply);
-        }
+        renderBlocks(scene.blocks, story);
+        title();
+        story.oninput = (ev) => {
+          if (!ev.target.dataset.key) return;
+          try {
+            const state = { ...s, fields: { ...s.fields } };
+            for (const f of readFields()) state.fields[f.key] = f.value;
+            for (const update of live) update(state);
+          } catch {}
+        };
         const log = el('div', 'log', s.log.join('\n'));
         log.hidden = !s.log.length;
         log.setAttribute('role', 'status');
         story.append(log);
-        for (const group of [{ id: '' }, ...scene.groups]) {
-          if (group.when && !matches(group.when)) continue;
-          const grid = el('div', 'choiceGrid');
-          const columns = group.columns || scene.columns;
-          grid.style.setProperty('--columns', columns);
-          grid.dataset.columns = columns;
-          for (const [idx, c] of scene.choices.entries()) {
-            if (!modal && ['close', 'closeAll'].includes(c.mode)) continue;
-            if (c.group !== group.id || !matches(c.visible)) continue;
-            const ok = matches(c.enabled);
-            grid.append(
-              button(
-                (ok ? '' : '🔒 ') + c.name,
-                () => act(c.calls, c.to, c.mode, null, null, c.submit === false ? [] : readFields()),
-                ok,
-                'choiceButton',
-                c.style || group.style
-              )
-            );
-            grid.lastElementChild.dataset.choice = String(idx);
-          }
-          if (!grid.childElementCount) continue;
-          if (group.name) story.append(el('h2', 'choiceHeading', group.name));
-          story.append(grid);
-        }
       }
     },
   });

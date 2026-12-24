@@ -23,9 +23,9 @@ function showParam(b) {
           b.id = id;
           if (by(P.params, id)?.type !== 'number') b.view = 'value';
         },
-        tr('Параметр')
+        tr('Параметр'),
       ),
-      pick(b, 'view', numeric ? views : { value: tr('Значение') }, tr('Отображение'))
+      pick(b, 'view', numeric ? views : { value: tr('Значение') }, tr('Отображение')),
     ) +
     (b.view === 'bar'
       ? field(b, 'color', tr('Цвет полосы'), 'color') +
@@ -34,7 +34,7 @@ function showParam(b) {
         ? row(
             field(b, 'symbol', tr('Символ')),
             field(b, 'step', tr('Единиц за пункт'), 'number'),
-            field(b, 'color', tr('Цвет'), 'color')
+            field(b, 'color', tr('Цвет'), 'color'),
           ) +
           hint(tr('При шаге 2 значение 6 даёт три символа. После 100 символов выводится количество.'))
         : '') +
@@ -55,7 +55,7 @@ function paramGroup(b) {
       b.manual = v === 'manual';
       b.cat = v === 'all' || b.manual ? null : categories[Number(v)];
     },
-    tr('Состав группы')
+    tr('Состав группы'),
   );
   const eligible = P.params
     .filter((x) => !x.system && (b.cat === null || b.cat === x.cat))
@@ -71,21 +71,21 @@ function paramGroup(b) {
               objectName(by(P.params, r.id)) || tr('Выберите параметр'),
               showParam(r),
               false,
-              tools(b.rows, i)
-            )
+              tools(b.rows, i),
+            ),
           )
           .join('') +
         addBtn(tr('Параметр в группу'), () => {
           const r = appearance(
-            (P.params.find((p) => !b.rows.some((x) => x.id === p.id)) || P.params[0]).id
+            (P.params.find((p) => !b.rows.some((x) => x.id === p.id)) || P.params[0]).id,
           );
           b.rows.push(r);
           folds.set(r, { param: true });
         })
       : hint(
           tr(
-            'Все значения выбранной категории обновляются автоматически. Для отдельных полос и пунктов выберите ручной состав.'
-          )
+            'Все значения выбранной категории обновляются автоматически. Для отдельных полос и пунктов выберите ручной состав.',
+          ),
         ) +
         button(
           tr('Настроить по отдельности'),
@@ -95,7 +95,7 @@ function paramGroup(b) {
               b.rows = eligible.map((x) => appearance(x.id));
               b.manual = true;
             }),
-          'link'
+          'link',
         ))
   );
 }
@@ -112,21 +112,21 @@ function backgroundUI(o, global = false) {
           global ? tr('Оставить цвет') : tr('Вернуть общий фон'),
           'trash',
           () => edit(() => (o.background = '')),
-          'link'
+          'link',
         )
       : '') +
       selectMedia(o, 'background', 'image') +
       (global
         ? field(o, 'shade', tr('Затемнение цветом фона · 0–100 %'), 'number')
-        : hint(tr('Без изображения применяется общий фон проекта.')))
+        : hint(tr('Без изображения применяется общий фон проекта.'))),
   );
 }
 function stylePick(o, k = 'style', title = tr('Стиль кнопки'), fallback = tr('По умолчанию')) {
   return select(o[k] || '', [['', fallback], ...named(P.styles)], (v) => (o[k] = v), title);
 }
 function styleUses(id) {
-  return [...P.sidebar, ...P.rightbar, ...P.scenes.flatMap((s) => [...s.groups, ...s.choices])].filter(
-    (x) => x.style === id
+  return [...P.sidebar, ...P.rightbar, ...P.scenes.flatMap((s) => flatBlocks(s))].filter(
+    (x) => x.style === id,
   );
 }
 function previewStyles() {
@@ -176,23 +176,23 @@ function stylesUI() {
                     soft: tr('Мягкие углы'),
                     pill: tr('Овальная'),
                   },
-                  tr('Форма')
-                )
+                  tr('Форма'),
+                ),
               ) +
               row(
                 field(a, 'outline', tr('Контур'), 'color'),
-                field(a, 'border', tr('Ширина · 0–10 px'), 'number')
+                field(a, 'border', tr('Ширина · 0–10 px'), 'number'),
               ) +
               row(
                 field(a, 'shade', tr('Тень'), 'color'),
-                field(a, 'shadow', tr('Размытие · 0–40 px'), 'number')
+                field(a, 'shadow', tr('Размытие · 0–40 px'), 'number'),
               ) +
               row(
                 button(
                   tr('Копировать'),
                   'copy',
                   () => add({ ...a, id: uid('b'), name: a.name + tr(' · копия') }),
-                  'link'
+                  'link',
                 ),
                 button(
                   tr('Удалить стиль'),
@@ -203,7 +203,7 @@ function stylesUI() {
                       confirm(
                         tr('Удалить стиль «') +
                           a.name +
-                          tr('»? Кнопки с этим стилем вернутся к общему оформлению.')
+                          tr('»? Кнопки с этим стилем вернутся к общему оформлению.'),
                       )
                     )
                       edit(() => {
@@ -212,18 +212,18 @@ function stylesUI() {
                         P.styles.splice(P.styles.indexOf(a), 1);
                       });
                   },
-                  'link danger'
-                )
-              )
-          )
+                  'link danger',
+                ),
+              ),
+          ),
         )
         .join('') +
       button(
         tr('Новый стиль'),
         'plus',
         () => add(stylePreset(tr('Стиль ') + (P.styles.length + 1), P.theme.btn)),
-        'add'
-      )
+        'add',
+      ),
   );
 }
 const columns = (o, inherit = false) =>
@@ -234,58 +234,14 @@ const columns = (o, inherit = false) =>
       ...Array.from({ length: 9 }, (_, i) => [String(i + 1), String(i + 1)]),
     ],
     (v) => (o.columns = Number(v)),
-    tr('Кнопок в ряду')
+    tr('Кнопок в ряду'),
   );
-function groupsUI(s) {
-  return section(
-    tr('Раскладка кнопок'),
-    columns(s) +
-      hint(
-        tr(
-          'Сначала идут выборы без блока. Остальные расположены по блокам в порядке списка. Пустое название скрывает заголовок.'
-        )
-      ) +
-      s.groups
-        .map((g, i) => {
-          const count = s.choices.filter((c) => c.group === g.id).length;
-          const swap = (j) => () =>
-            edit(() => ([s.groups[i], s.groups[j]] = [s.groups[j], s.groups[i]]));
-          return fold(
-            g,
-            'group',
-            (g.name || tr('Без заголовка')) + ' · ' + count,
-            field(g, 'name', tr('Заголовок блока')) +
-              row(columns(g, true), stylePick(g)) +
-              condUI(g.when, tr('Видимость блока')) +
-              addBtn(tr('Выбор в этот блок'), () => s.choices.push({ ...choice(), group: g.id })),
-            false,
-            '<div class="tools">' +
-              tool('up', tr('Переместить выше'), swap(i - 1), !i) +
-              tool('down', tr('Переместить ниже'), swap(i + 1), i === s.groups.length - 1) +
-              tool('trash', tr('Удалить блок'), () => {
-                if (count && !confirm(tr('Убрать блок и сохранить его выборы без группы?'))) return;
-                edit(() => {
-                  for (const c of s.choices) if (c.group === g.id) c.group = '';
-                  s.groups.splice(i, 1);
-                });
-              }) +
-              '</div>'
-          );
-        })
-        .join('') +
-      addBtn(tr('Блок кнопок'), () => {
-        const g = choiceGroup(tr('Блок ') + (s.groups.length + 1));
-        folds.set(g, { group: true });
-        s.groups.push(g);
-      })
-  );
-}
 function categoryUI(o) {
   const names = [...new Set(P[area].filter((x) => !x.system && x.cat).map((x) => x.cat))];
   return wrap(
     tr('Категория'),
     tr(
-      '<input type="text" list="knownCats" class="catField" placeholder="Например, Герой / Магия" value="'
+      '<input type="text" list="knownCats" class="catField" placeholder="Например, Герой / Магия" value="',
     ) +
       h(o.cat) +
       '"' +
@@ -300,6 +256,6 @@ function categoryUI(o) {
       }, 'change') +
       '><datalist id="knownCats">' +
       opts(names.map((c) => [c, c])) +
-      '</datalist>'
+      '</datalist>',
   );
 }

@@ -25,7 +25,7 @@ const hint = (t) => '<div class="hint">' + h(t) + '</div>';
 const wrap = (label, s) => (label ? '<label><span>' + h(label) + '</span>' + s + '</label>' : s);
 const blank = (t) => (t === 'number' ? 0 : t === 'boolean' ? false : '');
 function field(obj, key, title = '', type = 'text', ph = '', written = null) {
-  let v = h(obj[key]),
+  let v = h(obj[key] ?? ''),
     area = type === 'area';
   const attr = bind(
     (e) =>
@@ -35,9 +35,9 @@ function field(obj, key, title = '', type = 'text', ph = '', written = null) {
           written?.();
         },
         false,
-        e
+        e,
       ),
-    'input'
+    'input',
   );
   return wrap(
     title,
@@ -53,7 +53,7 @@ function field(obj, key, title = '', type = 'text', ph = '', written = null) {
           v +
           '"' +
           attr +
-          '>'
+          '>',
   );
 }
 const opts = (list, cur) =>
@@ -66,7 +66,7 @@ const opts = (list, cur) =>
         (String(v) === String(cur) ? 'selected' : '') +
         '>' +
         h(t) +
-        '</option>'
+        '</option>',
     )
     .join('');
 function select(cur, list, fn, title = '') {
@@ -74,7 +74,7 @@ function select(cur, list, fn, title = '') {
   if (!list.some(([v]) => String(v) === String(cur))) list = [['', tr('— Выберите —')], ...list];
   return wrap(
     title,
-    '<select' + bind((e) => edit(() => fn(e.value)), 'change') + '>' + opts(list, cur) + '</select>'
+    '<select' + bind((e) => edit(() => fn(e.value)), 'change') + '>' + opts(list, cur) + '</select>',
   );
 }
 const pick = (o, k, list, title = '') => select(o[k], list, (v) => (o[k] = v), title);
@@ -82,6 +82,7 @@ function named(a) {
   const seen = new Set();
   return a.map((o) => {
     let name = objectName(o) || tr('Без названия');
+    if (o.cat?.startsWith('Персонажи/')) name = o.cat.slice(10) + ' · ' + name;
     let duplicate = seen.has(name);
     seen.add(name);
     return [o.id, duplicate ? name + ' · ' + o.id.slice(-5) : name];
@@ -97,7 +98,7 @@ const lit = (o, k, t, title, written) =>
           o[k] = x === 'true';
           written?.();
         },
-        title
+        title,
       )
     : field(o, k, title, t === 'number' ? 'number' : 'text', '', written);
 function tools(a, i, copy = true) {
@@ -106,7 +107,11 @@ function tools(a, i, copy = true) {
     '<div class="tools">' +
     tool('up', tr('Переместить выше'), swap(i - 1), i === 0) +
     tool('down', tr('Переместить ниже'), swap(i + 1), i === a.length - 1) +
-    (copy ? tool('copy', tr('Копировать'), () => edit(() => a.splice(i + 1, 0, clone(a[i])))) : '') +
+    (copy
+      ? tool('copy', tr('Копировать'), () =>
+          edit(() => a.splice(i + 1, 0, duplicateBlocks(clone(a[i])))),
+        )
+      : '') +
     tool('trash', tr('Удалить из списка'), () => edit(() => a.splice(i, 1))) +
     '</div>'
   );
@@ -128,61 +133,16 @@ function fold(o, key, label, content, initial = false, right = '') {
     '</div></details>'
   );
 }
-function exprUI(o, k, t = 'number', limit = false, written = null) {
-  let e = o[k],
-    kind = e?.kind || 'none',
-    choices = { val: tr('Значение'), ref: tr('Параметр') };
-  if (!limit && localList(t).length) choices.arg = tr('Аргумент');
-  if (t === 'string') choices.scene = tr('Название сцены');
-  if (limit) choices = { none: tr('Без границы'), ...choices };
-  else if (t === 'number')
-    Object.assign(choices, {
-      qty: tr('Кол-во предмета'),
-      calc: tr('Выражение'),
-      random: tr('Случайное'),
-    });
-  let source = select(kind, choices, (v) => {
-    o[k] =
-      v === 'arg'
-        ? { kind: 'arg', id: localList(t)[0]?.[0] || '' }
-        : v === 'none'
-          ? null
-          : v === 'scene'
-            ? { kind: v, id: P.start }
-            : v === 'val'
-              ? val(blank(t))
-              : v === 'ref'
-                ? ref(ps(t)[0]?.[0] || '')
-                : v === 'qty'
-                  ? { kind: v, id: P.items[0]?.id || '' }
-                  : { kind: v, op: 'add', a: val(), b: val(1) };
-    written?.();
-  });
-  if (kind === 'arg') return row(source, pick(e, 'id', localList(t)));
-  if (kind === 'scene') return row(source, pick(e, 'id', named(P.scenes)));
-  if (kind === 'none') return source;
-  if (kind === 'val') return row(source, lit(e, 'v', t, '', written));
-  if (kind === 'ref' || kind === 'qty')
-    return row(source, pick(e, 'id', kind === 'ref' ? ps(t) : named(P.items)));
-  return (
-    '<div class="nested">' +
-    row(source, kind === 'calc' ? pick(e, 'op', math) : tr('<small>Случайное целое</small>')) +
-    hint(kind === 'calc' ? tr('Левое значение') : tr('От')) +
-    exprUI(e, 'a') +
-    hint(kind === 'calc' ? tr('Правое значение') : tr('До включительно')) +
-    exprUI(e, 'b') +
-    '</div>'
-  );
-}
-const typeOf = (e) =>
-  e.kind === 'qty' ? 'number' : by(e.kind === 'arg' ? localInputs() : P.params, e.id)?.type || 'number';
 function newRule() {
   let x = P.params.find((x) => !x.system) || (!P.items.length && P.params[0]);
   return {
     kind: 'rule',
     left: x ? ref(x.id) : { kind: 'qty', id: P.items[0]?.id || '' },
     op: x ? 'eq' : 'has',
-    right: x?.system ? { kind: 'scene', id: P.start } : val(blank(x?.type || 'number')),
+    right:
+      x?.system && x.type === 'string'
+        ? { kind: 'scene', id: P.start }
+        : val(blank(x?.type || 'number')),
   };
 }
 function conditions(g) {
@@ -195,40 +155,7 @@ function conditions(g) {
           conditions(r) +
           '</div>'
         );
-      let t = typeOf(r.left),
-        obj = r.left.kind === 'qty',
-        choices = obj
-          ? { has: tr('Есть в сумке'), ...compare }
-          : t === 'number'
-            ? compare
-            : { eq: compare.eq, ne: compare.ne };
-      let left = select(
-        r.left.kind === 'arg' ? '@' + r.left.id : r.left.id,
-        [
-          ...localList().map(([id, n]) => ['@' + id, tr('Аргумент') + ' · ' + n]),
-          ...ps().map(([id, n]) => [id, '◆ ' + n]),
-          ...named(P.items).map(([id, n]) => [id, '▣ ' + n]),
-        ],
-        (id) => {
-          let item = by(P.items, id);
-          r.left = id.startsWith('@')
-            ? { kind: 'arg', id: id.slice(1) }
-            : item
-              ? { kind: 'qty', id }
-              : ref(id);
-          r.op = item ? 'has' : 'eq';
-          r.right = by(P.params, id)?.system
-            ? { kind: 'scene', id: P.start }
-            : val(blank(typeOf(r.left)));
-        }
-      );
-      return (
-        '<div class="nested">' +
-        row(left, tools(g.children, i)) +
-        pick(r, 'op', choices) +
-        (r.op === 'has' ? '' : exprUI(r, 'right', t)) +
-        '</div>'
-      );
+      return ruleUI(r, g, i);
     })
     .join('');
   return (
@@ -238,8 +165,8 @@ function conditions(g) {
           select(
             g.not,
             { false: tr('Как есть'), true: tr('НЕ · инверсия') },
-            (v) => (g.not = v === 'true')
-          )
+            (v) => (g.not = v === 'true'),
+          ),
         )
       : '') +
     content +
@@ -254,9 +181,27 @@ const condUI = (g, name = tr('Условия')) =>
     g,
     'condition',
     name + (g.children.length ? ' · ' + g.children.length : g.not ? tr(' · НЕ') : tr(' · всегда')),
-    conditions(g)
+    conditions(g),
   );
 const opNames = {
+  get return() {
+    return tr('Вернуть значение');
+  },
+  get local() {
+    return tr('Изменить локальную переменную');
+  },
+  get stat() {
+    return tr('Изменить характеристику');
+  },
+  get move() {
+    return tr('Переместить предмет');
+  },
+  get active() {
+    return tr('Сменить активное хранилище');
+  },
+  get clock() {
+    return tr('Изменить время');
+  },
   get repeat() {
     return tr('Повторить');
   },
@@ -277,6 +222,8 @@ const opNames = {
   },
 };
 function opNew(k) {
+  const extra = extraOp(k);
+  if (extra) return extra;
   let p = P.params.find((x) => !x.system);
   return {
     repeat: { kind: k, count: val(2), ops: [] },
@@ -291,7 +238,7 @@ function opsUI(a) {
   return (
     a
       .map((o, i) => {
-        let body = '';
+        let body = extraOpUI(o);
         if (o.kind === 'call') body = actionPicker(o) + bindingsUI(o);
         if (o.kind === 'repeat')
           body =
@@ -310,19 +257,21 @@ function opsUI(a) {
             Object.assign(
               modes,
               { add: tr('Прибавить'), sub: tr('Вычесть') },
-              item ? {} : { mul: tr('Умножить'), div: tr('Разделить') }
+              item ? {} : { mul: tr('Умножить'), div: tr('Разделить') },
             );
           body =
             row(
-              select(o.id, item ? named(P.items) : named(P.params.filter((x) => !x.system)), (v) => {
+              select(o.id, item ? targets('item') : named(P.params.filter((x) => !x.system)), (v) => {
                 o.id = v;
                 if (!item && by(P.params, v)?.type !== t) {
                   o.value = val(blank(by(P.params, v)?.type));
                   o.mode = 'set';
                 }
               }),
-              pick(o, 'mode', modes)
-            ) + exprUI(o, 'value', t);
+              pick(o, 'mode', modes),
+            ) +
+            (item ? storeUI(o) : '') +
+            exprUI(o, 'value', t);
         }
         return fold(o, 'op', i + 1 + '. ' + opNames[o.kind], body, true, tools(a, i));
       })
@@ -333,13 +282,17 @@ function opsUI(a) {
       (el) =>
         menu(
           el,
-          Object.entries(opNames).map(([k, label]) => [
-            label,
-            'plus',
-            () => edit(() => a.push(opNew(k))),
-          ])
+          Object.entries(opNames)
+            .filter(([k]) =>
+              k === 'local' && !current().locals?.length
+                ? false
+                : current().returns
+                  ? ['local', 'return', 'repeat', 'if'].includes(k)
+                  : k !== 'return',
+            )
+            .map(([k, label]) => [label, 'plus', () => edit(() => a.push(opNew(k)))]),
         ),
-      'add'
+      'add',
     )
   );
 }
@@ -371,7 +324,7 @@ function rich(o) {
               ta.focus();
             },
           ])
-        : [[tr('Сначала создайте параметр'), 'params', () => go('params')]]
+        : [[tr('Сначала создайте параметр'), 'params', () => go('params')]],
     );
   };
   return (
@@ -384,7 +337,7 @@ function rich(o) {
       localInputs().length ? tr('Вставить параметр или аргумент') : tr('Вставить параметр'),
       'plus',
       insert,
-      'link'
+      'link',
     ) +
     '</div>'
   );
@@ -406,9 +359,9 @@ function paramUI(p) {
                 if (r.id === p.id) r.view = 'value';
             }
         },
-        tr('Тип')
+        tr('Тип'),
       ),
-      lit(p, 'initial', p.type, tr('Сначала'))
+      lit(p, 'initial', p.type, tr('Сначала')),
     ) +
     (num
       ? section(tr('Минимум'), exprUI(p, 'min', 'number', true)) +
@@ -416,17 +369,19 @@ function paramUI(p) {
       : '') +
     row(categoryUI(p), field(p, 'order', tr('Порядок в категории'), 'number')) +
     hint(
-      tr('Подкатегории разделяйте знаком /. Вид значения задаётся в настройках левой и правой панелей.')
+      tr(
+        'Подкатегории разделяйте знаком /. Вид значения задаётся в настройках левой и правой панелей.',
+      ),
     )
   );
 }
 function itemUI(i) {
   return (
-    row(categoryUI(i), field(i, 'qty', tr('Количество'), 'number')) +
+    itemExtras(i) +
     (i.image
       ? row(
           '<img class="preview" src="' + previewURL(i.image) + '">',
-          tool('trash', tr('Убрать изображение'), () => edit(() => (i.image = '')))
+          tool('trash', tr('Убрать изображение'), () => edit(() => (i.image = ''))),
         )
       : '') +
     selectMedia(i, 'image', 'image') +
@@ -443,13 +398,13 @@ function itemUI(i) {
               field(l, 'name', tr('Подпись кнопки'), 'text', tr('Как у действия')) +
               condUI(l.when, tr('Доступность')),
             true,
-            tools(i.links, j)
-          )
+            tools(i.links, j),
+          ),
         )
         .join('') +
         addBtn(tr('Привязать действие'), () =>
-          i.links.push({ id: P.actions[0]?.id || '', name: '', when: group() })
-        )
+          i.links.push({ id: P.actions[0]?.id || '', name: '', when: group() }),
+        ),
     )
   );
 }
@@ -471,18 +426,19 @@ function mediaEditor(b) {
           ['25', '25 %'],
           ['auto', tr('Исходный')],
         ],
-        tr('Ширина')
+        tr('Ширина'),
       ),
       pick(
         b,
         'align',
         { left: tr('Слева'), center: tr('По центру'), right: tr('Справа') },
-        tr('Положение')
-      )
+        tr('Положение'),
+      ),
     )
   );
 }
 function newSide(kind) {
+  if (['computed', 'status'].includes(kind)) return createBlock(kind);
   const first = (list) => list[0]?.id || '';
   const base = { kind, when: group() };
   switch (kind) {
@@ -530,10 +486,11 @@ function categoryPicker(b) {
     b.cat === null ? 'all' : String(cats.indexOf(b.cat)),
     options,
     (v) => (b.cat = v === 'all' ? null : cats[Number(v)]),
-    tr('Категория')
+    tr('Категория'),
   );
 }
 function sideBody(b) {
+  if (['computed', 'status'].includes(b.kind)) return blockBody(b);
   switch (b.kind) {
     case 'text':
       return rich(b);
@@ -558,24 +515,25 @@ function sideBody(b) {
             'name',
             b.display === 'window' ? tr('Подпись кнопки') : tr('Заголовок'),
             'text',
-            b.display === 'window' ? tr('Инвентарь') : tr('Без заголовка')
+            b.display === 'window' ? tr('Инвентарь') : tr('Без заголовка'),
           ),
-          categoryPicker(b)
+          categoryPicker(b),
+          storeUI(b),
         ) +
         row(
           select(
             b.display || 'inline',
             { window: tr('Кнопка с окном'), inline: tr('Список на панели') },
             (v) => (b.display = v),
-            tr('Отображение')
+            tr('Отображение'),
           ),
-          b.display === 'window' ? stylePick(b) : ''
+          b.display === 'window' ? stylePick(b) : '',
         ) +
         (b.display === 'window'
           ? hint(
               tr(
-                'Поиск, фильтры и действия предметов откроются в отдельном окне. Пустая подпись использует язык игры.'
-              )
+                'Поиск, фильтры и действия предметов откроются в отдельном окне. Пустая подпись использует язык игры.',
+              ),
             )
           : '')
       );
@@ -597,14 +555,14 @@ function sideBody(b) {
                 story: tr('Сюжетный переход'),
                 modal: tr('Открыть подсцену'),
               },
-              tr('Режим')
+              tr('Режим'),
             ) +
             hint(
               b.mode === 'modal'
                 ? tr('Окно поверх сюжета. В историю попадёт только сам сюжет.')
                 : b.mode === 'page'
                   ? tr('Игрок вернётся к сюжету с изменениями, без повторного входа.')
-                  : tr('Продолжить сюжет в выбранной сцене без кнопки возврата.')
+                  : tr('Продолжить сюжет в выбранной сцене без кнопки возврата.'),
             )
           : '') +
         condUI(b.enabled, tr('Доступность'))
@@ -650,9 +608,9 @@ function sidebarUI(t) {
             edit(() => blocks.push(b));
             $('.sideCard:last-child')?.scrollIntoView({ block: 'nearest' });
           },
-        ])
+        ]),
       ),
-    'add'
+    'add',
   );
   return section(
     tr('Боковые панели'),
@@ -666,8 +624,8 @@ function sidebarUI(t) {
               editRight = !!i;
               render();
             },
-            editRight === !!i ? 'accent' : 'outline'
-          )
+            editRight === !!i ? 'accent' : 'outline',
+          ),
         )
         .join('') +
       '</div>' +
@@ -678,53 +636,29 @@ function sidebarUI(t) {
               t.rightOpen,
               { false: tr('Свёрнута'), true: tr('Открыта') },
               (v) => (t.rightOpen = v === 'true'),
-              tr('При запуске')
-            )
+              tr('При запуске'),
+            ),
           ) + hint(tr('Стрелка справа появится в игре после добавления первого блока.'))
         : row(
             field(t, 'sidebarWidth', tr('Ширина панели · 240–560 px'), 'number'),
-            field(t, 'storyWidth', tr('Максимум для сюжета · 360–1800 px'), 'number')
+            field(t, 'storyWidth', tr('Максимум для сюжета · 360–1800 px'), 'number'),
           ) +
           hint(
             tr(
-              'Вверху всегда видны история и название игры, внизу — сохранения и перезапуск. Между ними расположены ваши блоки.'
-            )
+              'Вверху всегда видны история и название игры, внизу — сохранения и перезапуск. Между ними расположены ваши блоки.',
+            ),
           ) +
           '') +
       '<div class="sideList">' +
       cards +
       '</div>' +
-      add
+      add,
   );
 }
-function contentUI(s) {
-  const cards = s.blocks
-    .map((b, i) => {
-      const picture = b.kind !== 'text';
-      return (
-        '<div class="sceneCard" data-kind="' +
-        b.kind +
-        '">' +
-        fold(
-          b,
-          'content',
-          i + 1 + '. ' + (b.kind === 'input' ? tr('Поле ввода') : picture ? kinds[b.kind] : tr('Текст')),
-          (b.kind === 'input' ? inputUI(b) : picture ? mediaEditor(b) : rich(b)) +
-            condUI(b.when, tr('Видимость')),
-          true,
-          tools(s.blocks, i)
-        ) +
-        '</div>'
-      );
-    })
-    .join('');
-  return section(tr('Содержимое сцены'), cards + blockButtons(s));
-}
-
 function sceneUI(s) {
   const tabs = [
     tr('Сцена'),
-    tr('Выборы · ') + s.choices.length,
+
     tr('При входе') + (s.enter.length ? ' · ' + s.enter.length : ''),
     tr('При выходе') + (s.exit.length ? ' · ' + s.exit.length : ''),
   ];
@@ -737,47 +671,12 @@ function sceneUI(s) {
         P.start === s.id ? tr('Стартовая сцена') : tr('Сделать стартовой'),
         'flag',
         () => edit(() => (P.start = s.id)),
-        P.start === s.id ? 'link success' : 'link'
+        P.start === s.id ? 'link success' : 'link',
       ) +
       '</div>' +
       backgroundUI(s) +
       contentUI(s);
-  } else if (tab === 1) {
-    body =
-      groupsUI(s) +
-      s.choices
-        .map((c, i) =>
-          fold(
-            c,
-            'choice',
-            i + 1 + '. ' + (c.name || tr('Выбор')),
-            field(c, 'name', tr('Подпись')) +
-              row(
-                pick(
-                  c,
-                  'group',
-                  [
-                    ['', tr('Без блока')],
-                    ...s.groups.map((g, j) => [g.id, g.name || tr('Блок ') + (j + 1)]),
-                  ],
-                  tr('Блок кнопок')
-                ),
-                stylePick(c, 'style', tr('Стиль кнопки'), tr('Наследовать'))
-              ) +
-              routeEditor(c) +
-              (s.blocks.some((b) => b.kind === 'input')
-                ? boolChoice(c.submit !== false, tr('Принять ввод перед выбором'), (v) => (c.submit = v))
-                : '') +
-              condUI(c.visible, tr('Видимость')) +
-              condUI(c.enabled, tr('Доступность')) +
-              section(tr('Действия'), callsUI(c.calls, true)),
-            true,
-            tools(s.choices, i)
-          )
-        )
-        .join('') +
-      addBtn(tr('Новый выбор'), () => s.choices.push(choice()));
-  } else if (tab === 3)
+  } else if (tab === 2)
     body =
       hint(tr('Выполняются перед уходом из сцены. Выбор «Остаться» и кнопки истории их пропускают.')) +
       callsUI(s.exit);
@@ -795,8 +694,8 @@ function sceneUI(s) {
             tab = i;
             render(true);
           },
-          tab === i ? 'active' : ''
-        )
+          tab === i ? 'active' : '',
+        ),
       )
       .join('') +
     '</div><div class="pad">' +
@@ -820,14 +719,18 @@ function form(k, o) {
     '<div class="pad">' +
     field(o, 'name', tr('Название')) +
     field(o, 'desc', tr('Описание'), 'area') +
-    (k === 'params'
-      ? paramUI(o)
-      : k === 'items'
-        ? itemUI(o)
-        : categoryUI(o) +
-          inputsUI(o) +
-          condUI(o.when, tr('Условия выполнения')) +
-          section(tr('Операции'), opsUI(o.ops))) +
+    (k === 'characters'
+      ? characterUI(o)
+      : k === 'stores'
+        ? storageUI(o)
+        : k === 'params'
+          ? paramUI(o)
+          : k === 'items'
+            ? itemUI(o)
+            : categoryUI(o) +
+              functionUI(o) +
+              condUI(o.when, tr('Условия выполнения')) +
+              section(tr('Операции'), opsUI(o.ops))) +
     fold(o, 'id', tr('Идентификатор'), '<code>' + h(o.id) + '</code>') +
     '</div>'
   );
@@ -843,22 +746,26 @@ function settingsUI() {
       tr('Оформление игры'),
       row(
         ...[tr('Тёмная'), tr('Светлая'), tr('Закат')].map((n, i) =>
-          button(n, '', () => edit(() => Object.assign(t, Object.values(themes)[i])), 'outline')
-        )
+          button(n, '', () => edit(() => Object.assign(t, Object.values(themes)[i])), 'outline'),
+        ),
       ) +
         row(
           field(t, 'bg', tr('Фон'), 'color'),
           field(t, 'fg', tr('Текст'), 'color'),
-          field(t, 'btn', tr('Кнопки'), 'color')
+          field(t, 'btn', tr('Кнопки'), 'color'),
         ) +
         field(t, 'size', tr('Размер текста в пикселях · 12–44'), 'number') +
-        backgroundUI(t, true)
+        backgroundUI(t, true),
     ) +
+    calendarUI() +
     sidebarUI(t) +
     stylesUI() +
     section(
       tr('Формат'),
-      hint(tr('Переплёт 1.6 · JSON 7 · SugarCube ') + FORMAT.version) + '<code>' + h(P.ifid) + '</code>'
+      hint(tr('Переплёт 2.1.1 · JSON 8 · SugarCube ') + FORMAT.version) +
+        '<code>' +
+        h(P.ifid) +
+        '</code>',
     ) +
     '</div>'
   );
@@ -876,21 +783,21 @@ function routeEditor(o, key = 'to', modeKey = 'mode') {
         o[modeKey] = v;
         if (!['story', 'modal'].includes(v)) o[key] = '';
       },
-      tr('Режим перехода')
+      tr('Режим перехода'),
     ) +
     (target
       ? pick(
           o,
           key,
           [['', tr('Выберите сцену')], ...named(P.scenes)],
-          mode === 'modal' ? tr('Подсцена') : tr('Целевая сцена')
+          mode === 'modal' ? tr('Подсцена') : tr('Целевая сцена'),
         )
       : '') +
     (mode === 'inventory'
       ? hint(tr('Откроется стандартное окно инвентаря. Сцена для него не нужна.'))
       : mode === 'modal'
         ? hint(
-            tr('Откроется поверх текущей сцены без нового хода. Внутри можно открыть следующее окно.')
+            tr('Откроется поверх текущей сцены без нового хода. Внутри можно открыть следующее окно.'),
           )
         : mode === 'close' || mode === 'closeAll'
           ? hint(tr('Выбор виден только внутри подсцены. Действия выхода выполняются при закрытии.'))

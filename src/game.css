@@ -781,3 +781,236 @@ html:has(.adventure .subscene[open]) {
   max-width: 100%;
   text-align: center;
 }
+.adventure .computed {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 0.5em 0;
+}
+.adventure .profile,
+.adventure .market {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1em;
+  margin: 0.85em 0;
+  display: flow-root;
+}
+.adventure .profile > img {
+  float: right;
+  width: 26%;
+  max-width: 7em;
+  border-radius: 9px;
+  margin: 0 0 0.6em 0.6em;
+}
+.adventure .profileLine {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-variant-numeric: tabular-nums;
+  clear: both;
+  padding: 0.4em 0;
+  border-top: 1px solid var(--line);
+}
+.adventure .profileLine:first-of-type {
+  margin-top: 0.8em;
+}
+.adventure .profileLine span {
+  flex: 1;
+}
+.adventure .profileLine button.raise {
+  width: 2.1em;
+  min-height: 2em;
+  padding: 0.1em;
+  text-align: center;
+  font-weight: bold;
+  margin: 0;
+}
+.adventure .marketRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  border-top: 1px solid var(--line);
+  padding: 0.8em 0 0.55em;
+}
+.adventure .marketRow .goods {
+  flex: 1 1 9em;
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+}
+.adventure .marketRow img {
+  width: 2.3em;
+  height: 2.3em;
+  object-fit: contain;
+  margin: 0;
+}
+.adventure .marketRow .units,
+.adventure .marketRow .payWith {
+  min-width: 0;
+  width: 4.4em;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  padding: 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.adventure .marketRow .payWith {
+  width: auto;
+  max-width: 10em;
+}
+.adventure .marketRow .deal {
+  width: auto;
+  text-align: center;
+  margin: 0;
+}
+.adventure .marketRow .quote {
+  flex-basis: 100%;
+  text-align: right;
+  margin: 0;
+}
+.adventure .quote:empty {
+  display: none;
+}
+.adventure .quote.refused {
+  color: color-mix(in srgb, #ee7352 70%, var(--fg));
+  opacity: 1;
+}
+.adventure .balance {
+  font-weight: 600;
+  margin-bottom: 1em;
+}
+.adventure .exchange {
+  font-size: 0.94em;
+}
+.adventure .choiceButton + .choiceButton {
+  margin-top: 0.4em;
+}
+.adventure .choiceGrid .choiceButton {
+  margin: 0;
+}
+
+.adventure .ppGrip {
+  --grip-hot: color-mix(in srgb, var(--btn) 38%, var(--fg));
+}
+.adventure :is(.side, .rightPanel) > .ppGrip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  z-index: 2;
+}
+.adventure .side > .ppGrip {
+  right: -12px;
+}
+.adventure .rightPanel > .ppGrip {
+  left: -12px;
+}
+.adventure > .storyGrip {
+  position: fixed;
+  top: 38vh;
+  height: 24vh;
+  width: 11px;
+  z-index: 4;
+  opacity: 0.6;
+}
+.adventure > .storyGrip:is(:focus-visible, :hover, .dragging) {
+  opacity: 1;
+}
+.adventure dialog.subscene,
+.adventure dialog.saveMenu {
+  max-width: 96vw;
+  max-height: 96dvh;
+  min-width: 0;
+}
+.adventure dialog.subscene > .subBody {
+  width: 100%;
+  flex: 1 1 auto;
+  padding-right: max(1.45em, 24px);
+  container-type: inline-size;
+}
+.adventure .inventoryWindow .subBody {
+  display: flex;
+  flex-direction: column;
+}
+.adventure .inventoryWindow .bagFilter {
+  flex: none;
+}
+.adventure .inventoryWindow .bagGrid {
+  display: grid;
+  grid-template-columns: var(--bag-list, 43%) 15px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  min-height: 156px;
+  height: clamp(180px, 48dvh, 465px);
+  flex: 1 1 auto;
+}
+.adventure .inventoryWindow .bagGrid.stacked {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--bag-top, 42%) 15px minmax(0, 1fr);
+}
+.adventure .bagGrid .ppGrip {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+.adventure .bagGrid :is(.bagList, .bagDetail) {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+}
+.adventure :is(.bagDetail, .bagList) button {
+  overflow-wrap: anywhere;
+}
+.adventure .fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  align-items: flex-end;
+  margin: 1em 0;
+}
+.adventure .fieldRow .playerField {
+  margin: 0;
+  flex: 1 1 13em;
+  min-width: 0;
+}
+.adventure article .fieldRow .applyFields {
+  width: auto;
+  min-width: min(8em, 100%);
+  max-width: 100%;
+  margin: 0;
+  min-height: 3em;
+  padding-inline: 1.1em;
+  flex: 0 1 auto;
+}
+@container (max-width:390px) {
+  .adventure .fieldRow .playerField,
+  .adventure article .fieldRow .applyFields {
+    flex-basis: 100%;
+  }
+}
+.adventure .marketRow > .priceLine {
+  display: flex;
+  gap: 0.35em 1em;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.adventure .marketRow .priceLine > .unitPrice {
+  margin: 0;
+}
+.adventure .marketRow .priceLine > .quote {
+  flex: 1 1 auto;
+  margin-left: auto;
+}
+.adventure .marketRow .goods {
+  min-width: 0;
+}
+
+.adventure dialog.subscene:not(.inventoryWindow) {
+  width: min(92vw, var(--story), 40em);
+}

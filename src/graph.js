@@ -16,10 +16,10 @@ function graphHTML() {
       .map((s) => {
         let start = P.start === s.id,
           cover =
-            s.blocks.find((b) => (b.kind === 'image' || b.kind === 'animation') && b.src)?.src ||
+            flatBlocks(s).find((b) => (b.kind === 'image' || b.kind === 'animation') && b.src)?.src ||
             s.background;
         const page = [...P.sidebar, ...P.rightbar].some(
-          (b) => b.kind === 'scene' && b.mode === 'page' && b.id === s.id
+          (b) => b.kind === 'scene' && b.mode === 'page' && b.id === s.id,
         );
         return (
           '<button class="node ' +
@@ -36,8 +36,8 @@ function graphHTML() {
           '</div><div class="nodeInfo">' +
           (page
             ? ico('book', 14) + tr('Страница')
-            : s.choices.length
-              ? ico('scenes', 15) + tr('Выборы · ') + s.choices.length
+            : buttonsOf(s).length
+              ? ico('scenes', 15) + tr('Кнопки · ') + buttonsOf(s).length
               : ico('flag', 14) + tr('Финал')) +
           (s.enter.length + s.exit.length
             ? '<span>' + ico('actions', 14) + (s.enter.length + s.exit.length) + '</span>'
@@ -111,8 +111,8 @@ function zoom(f, x = $('#canvas').clientWidth / 2, y = $('#canvas').clientHeight
   applyCamera();
 }
 function sceneRoutes(scene) {
-  const routes = scene.choices.map((c) => [c.to, c.mode]);
-  for (const b of scene.blocks)
+  const routes = buttonsOf(scene).map((c) => [c.to, c.mode]);
+  for (const b of flatBlocks(scene))
     if (b.kind === 'game') routes.push([b.winTo, b.winMode], [b.loseTo, b.loseMode]);
   return routes.filter(([to]) => !!to);
 }
@@ -128,7 +128,7 @@ function connections() {
           i +
           '" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8Z" fill="' +
           col +
-          '"/></marker>'
+          '"/></marker>',
       )
       .join('') +
     '</defs>';

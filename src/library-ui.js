@@ -89,7 +89,7 @@ function assetList() {
         '>' +
         opts(Object.entries({ '': tr('Все типы'), ...kinds }), assetFilter) +
         '</select>',
-      '<small>' + fmtBytes(totalBytes(P.assets)) + '</small>'
+      '<small>' + fmtBytes(totalBytes(P.assets)) + '</small>',
     ) +
     '<div id="entries">' +
     P.assets
@@ -110,7 +110,7 @@ function assetList() {
           ' · ' +
           fmtBytes(a.bytes) +
           (a.cat ? ' · ' + h(a.cat) : '') +
-          '</small></span></button>'
+          '</small></span></button>',
       )
       .join('') +
     '</div></div>'
@@ -122,8 +122,8 @@ function resourceUI(a) {
       '<div class="pad">' +
       hint(
         tr(
-          'Перетащите файлы в этот раздел или нажмите «Добавить». Один файл можно использовать в любом числе сцен.'
-        )
+          'Перетащите файлы в этот раздел или нажмите «Добавить». Один файл можно использовать в любом числе сцен.',
+        ),
       ) +
       '</div>'
     );
@@ -143,9 +143,9 @@ function resourceUI(a) {
         download(
           a.name.toLowerCase().endsWith('.' + extFor(a.mime)) ? a.name : a.name + '.' + extFor(a.mime),
           vault.get(a.key).blob,
-          a.mime
+          a.mime,
         ),
-      'link'
+      'link',
     ) +
     '</div>' +
     field(a, 'name', tr('Название')) +
@@ -155,21 +155,21 @@ function resourceUI(a) {
         a,
         'kind',
         Object.entries(kinds).filter(([k]) => compatible(k, a)),
-        tr('Тип')
-      )
+        tr('Тип'),
+      ),
     ) +
     filePicker(tr('Заменить во всех местах'), a.kind, false, null, a) +
     (a.kind === 'game'
       ? hint(
           tr(
-            'Запускается по кнопке внутри сцены. Используйте только знакомые автономные JS или HTML. Скачать пример можно из встроенного проекта.'
-          )
+            'Запускается по кнопке внутри сцены. Используйте только знакомые автономные JS или HTML. Скачать пример можно из встроенного проекта.',
+          ),
         )
       : '') +
     section(
       tr('Где используется · ') + refs.length,
       refs.map((u) => button(u.title, u.area, () => go(u.area, u.o.id), 'refLink')).join('') ||
-        hint(tr('Этот файл хранится в проекте. В готовую игру попадут только используемые ресурсы.'))
+        hint(tr('Этот файл хранится в проекте. В готовую игру попадут только используемые ресурсы.')),
     ) +
     section(
       tr('Хранение'),
@@ -178,8 +178,8 @@ function resourceUI(a) {
           fmtBytes(totalBytes(P.assets)) +
           tr('. В игре ') +
           fmtBytes(totalBytes(usedAssets(P))) +
-          tr(' до упаковки. Для больших проектов выбирайте ZIP.')
-      )
+          tr(' до упаковки. Для больших проектов выбирайте ZIP.'),
+      ),
     ) +
     '</div>'
   );
@@ -189,7 +189,9 @@ function removeAsset() {
   if (!a) return;
   if (usage(a.id).length)
     return toast(
-      tr('Сначала замените или уберите ссылки на этот ресурс. Они указаны в разделе «Где используется».')
+      tr(
+        'Сначала замените или уберите ссылки на этот ресурс. Они указаны в разделе «Где используется».',
+      ),
     );
   if (confirm(tr('Удалить «') + a.name + tr('» из проекта?')))
     edit(() => {
@@ -200,20 +202,27 @@ function removeAsset() {
 function miniEditor(b) {
   return (
     selectMedia(b, 'src', 'game') +
-    button(
-      tr('Взять пример «Замок смотрителя»'),
-      'game',
-      () => {
-        const demo = exampleProject().assets.find((x) => x.id === 'rrunes');
-        const file = new File([dataBlob(demo.data)], demo.name, { type: demo.mime });
-        task(tr('Добавляю мини-игру…'), () => addFiles([file], 'game', (arr) => (b.src = arr[0].id)));
-      },
-      'link'
-    ) +
+    (catalog.some((x) => x.file === 'Ogni.json')
+      ? button(
+          'Взять пример «Замок смотрителя»',
+          'game',
+          () =>
+            task('Добавляю мини-игру…', async () => {
+              const p = await demoRead(catalog.find((x) => x.file === 'Ogni.json')),
+                d = p.assets.find((x) => x.id === 'rrunes');
+              await addFiles(
+                [new File([dataBlob(d.data)], d.name, { type: d.mime })],
+                'game',
+                (arr) => (b.src = arr[0].id),
+              );
+            }),
+          'link',
+        )
+      : '') +
     hint(
       tr(
-        'Автономный HTML или JS с вызовом Pereplet.finish("win", очки) или Pereplet.finish("lose", очки). Скрипт запускается только по кнопке. Подключайте проверенные файлы.'
-      )
+        'Автономный HTML или JS с вызовом Pereplet.finish("win", очки) или Pereplet.finish("lose", очки). Скрипт запускается только по кнопке. Подключайте проверенные файлы.',
+      ),
     ) +
     field(b, 'label', tr('Текст кнопки')) +
     field(b, 'height', tr('Высота окна · 160–1000 px'), 'number') +
@@ -231,34 +240,5 @@ function playback(b) {
     (b.autoplay && !b.muted
       ? hint(tr('Браузер может заблокировать автоматический запуск со звуком.'))
       : '')
-  );
-}
-function blockButtons(s) {
-  const add = (kind) => {
-    const a = recommendedAsset(kind);
-    const b =
-      kind === 'input'
-        ? {
-            kind,
-            id: P.params.find((x) => !x.system)?.id || '',
-            label: '',
-            placeholder: '',
-            required: false,
-            multiline: false,
-            maxLength: 120,
-            when: group(),
-          }
-        : kind === 'text'
-          ? block()
-          : makeMedia(kind, a?.id || '');
-    edit(() => s.blocks.push(b));
-    $('.sceneCard:last-child')?.scrollIntoView({ block: 'nearest' });
-  };
-  return (
-    '<div class="flat blockAdd">' +
-    Object.entries({ text: tr('Текстовый блок'), ...kinds, input: tr('Поле ввода') })
-      .map(([k, name]) => button(name, kindIcons[k] || 'edit', () => add(k), 'add'))
-      .join('') +
-    '</div>'
   );
 }

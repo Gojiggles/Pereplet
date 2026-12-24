@@ -1,7 +1,7 @@
 const escapeHTML = (x) =>
   String(x).replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 function compile(P, mode = 'html') {
   const errors = check(P).filter((x) => !x.warn);
@@ -11,7 +11,7 @@ function compile(P, mode = 'html') {
   const lum = [1, 3, 5].reduce(
     (n, x, i) =>
       n + [0.2126, 0.7152, 0.0722][i] * Math.pow(parseInt(btn.slice(x, x + 2), 16) / 255, 2.2),
-    0
+    0,
   );
   const css =
     ':root{--bg:' +
@@ -35,7 +35,11 @@ function compile(P, mode = 'html') {
     .replaceAll('\u2029', '\\u2029');
   const dict = JSON.stringify(P.language === 'en' ? GAME_EN : {}).replaceAll('<', '\\u003c');
   const code =
-    '(function(words){const tr=s=>Object.prototype.hasOwnProperty.call(words,s)?words[s]:s;(' +
+    '(function(words){' +
+    panelSizer.toString() +
+    ';' +
+    sha256.toString() +
+    ';const tr=s=>Object.prototype.hasOwnProperty.call(words,s)?words[s]:s;(' +
     player.toString() +
     ')(' +
     json +
@@ -73,7 +77,7 @@ function compile(P, mode = 'html') {
             Math.round(s.x) +
             ',' +
             Math.round(s.y) +
-            '"}\n<<rpgscene>>'
+            '"}\n<<rpgscene>>',
         )
         .join('\n\n')
     );
@@ -87,7 +91,7 @@ function compile(P, mode = 'html') {
     title +
     '" startnode="' +
     (P.scenes.indexOf(start) + 1) +
-    '" creator="Pereplet" creator-version="1.6" ifid="' +
+    '" creator="Pereplet" creator-version="2.1.1" ifid="' +
     P.ifid +
     '" format="SugarCube" format-version="' +
     FORMAT.version +
@@ -109,7 +113,7 @@ function compile(P, mode = 'html') {
           Math.round(s.x) +
           ',' +
           Math.round(s.y) +
-          '" size="100,100">&lt;&lt;rpgscene&gt;&gt;</tw-passagedata>'
+          '" size="100,100">&lt;&lt;rpgscene&gt;&gt;</tw-passagedata>',
       )
       .join('') +
     '</tw-storydata>';

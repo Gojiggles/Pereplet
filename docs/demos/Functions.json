@@ -1,0 +1,974 @@
+{
+  "version": 8,
+  "assets": [],
+  "language": "ru",
+  "sidebar": [
+    {
+      "kind": "computed",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "type": "string",
+      "value": {
+        "kind": "fn",
+        "id": "std_full",
+        "args": {}
+      },
+      "name": "Караул"
+    }
+  ],
+  "ifid": "1D08CCD2-202E-4CFE-9BA7-420084B7A8DC",
+  "title": "Счётная палата",
+  "theme": {
+    "bg": "#111b23",
+    "fg": "#f5efdf",
+    "btn": "#216964",
+    "size": 17,
+    "sidebarWidth": 282,
+    "storyWidth": 840,
+    "rightWidth": 280,
+    "rightOpen": false,
+    "background": "",
+    "shade": 55
+  },
+  "start": "Functions",
+  "params": [
+    {
+      "id": "sys_current",
+      "name": "Сцена",
+      "desc": "Название открытой сцены. Обновляется до действий входа.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "current"
+    },
+    {
+      "id": "sys_previous",
+      "name": "Предыдущая сцена",
+      "desc": "Название покинутой сцены. В начале игры строка пустая.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "previous"
+    },
+    {
+      "id": "sys_subscene",
+      "name": "Предыдущая подсцена",
+      "desc": "Окно, из которого выполнен переход в текущую сюжетную сцену. При переходе без подсцены значение пустое.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "subscene"
+    },
+    {
+      "id": "clock_year",
+      "name": "Год",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_month",
+      "name": "Месяц",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_day",
+      "name": "День",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_hour",
+      "name": "Час",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_minute",
+      "name": "Минута",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_weekday",
+      "name": "День недели",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    },
+    {
+      "id": "clock_elapsed",
+      "name": "Прошло минут",
+      "desc": "Вычисляется из прошедших минут и календаря проекта.",
+      "cat": "Время",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "clock"
+    }
+  ],
+  "items": [],
+  "actions": [
+    {
+      "id": "valid",
+      "cat": "Переправа",
+      "name": "Есть хотя бы один подход",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "n",
+          "name": "Число",
+          "initial": 1,
+          "type": "number"
+        }
+      ],
+      "locals": [],
+      "returns": "boolean",
+      "ops": [
+        {
+          "kind": "if",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": [
+              {
+                "kind": "rule",
+                "left": {
+                  "kind": "arg",
+                  "id": "n"
+                },
+                "op": "gt",
+                "right": {
+                  "kind": "val",
+                  "v": 0
+                }
+              }
+            ]
+          },
+          "yes": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "val",
+                "v": true
+              }
+            }
+          ],
+          "no": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "val",
+                "v": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "cat": "Переправа",
+      "name": "Рассчитать стоимость тренировки",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "difficulty",
+          "name": "Сложность",
+          "initial": 2,
+          "type": "number"
+        },
+        {
+          "id": "count",
+          "name": "Повторения",
+          "initial": 3,
+          "type": "number"
+        }
+      ],
+      "locals": [
+        {
+          "id": "total",
+          "name": "Сумма",
+          "initial": 0,
+          "type": "number"
+        }
+      ],
+      "returns": "number",
+      "ops": [
+        {
+          "kind": "if",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": [
+              {
+                "kind": "rule",
+                "left": {
+                  "kind": "arg",
+                  "id": "count"
+                },
+                "op": "le",
+                "right": {
+                  "kind": "val",
+                  "v": 0
+                }
+              }
+            ]
+          },
+          "yes": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "val",
+                "v": 0
+              }
+            }
+          ],
+          "no": []
+        },
+        {
+          "kind": "repeat",
+          "count": {
+            "kind": "arg",
+            "id": "count"
+          },
+          "ops": [
+            {
+              "kind": "local",
+              "id": "total",
+              "mode": "add",
+              "value": {
+                "kind": "fn",
+                "id": "unit",
+                "args": {
+                  "difficulty": {
+                    "kind": "arg",
+                    "id": "difficulty"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "arg",
+            "id": "total"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unit",
+      "cat": "Переправа",
+      "name": "Стоимость одного подхода",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "difficulty",
+          "name": "Сложность",
+          "initial": 2,
+          "type": "number"
+        }
+      ],
+      "locals": [],
+      "returns": "number",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "calc",
+            "a": {
+              "kind": "arg",
+              "id": "difficulty"
+            },
+            "op": "mul",
+            "b": {
+              "kind": "val",
+              "v": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_minute",
+      "cat": "Время",
+      "name": "Пропустить минуты",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "amount",
+          "name": "Количество",
+          "type": "number",
+          "initial": 1
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "minute",
+          "values": {
+            "amount": {
+              "kind": "arg",
+              "id": "amount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_hour",
+      "cat": "Время",
+      "name": "Пропустить часы",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "amount",
+          "name": "Количество",
+          "type": "number",
+          "initial": 1
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "hour",
+          "values": {
+            "amount": {
+              "kind": "arg",
+              "id": "amount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_day",
+      "cat": "Время",
+      "name": "Пропустить дни",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "amount",
+          "name": "Количество",
+          "type": "number",
+          "initial": 1
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "day",
+          "values": {
+            "amount": {
+              "kind": "arg",
+              "id": "amount"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_next",
+      "cat": "Время",
+      "name": "Перейти ко времени суток",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "hour",
+          "name": "Час",
+          "type": "number",
+          "initial": 8
+        },
+        {
+          "id": "minute",
+          "name": "Минута",
+          "type": "number",
+          "initial": 0
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "next",
+          "values": {
+            "hour": {
+              "kind": "arg",
+              "id": "hour"
+            },
+            "minute": {
+              "kind": "arg",
+              "id": "minute"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_set",
+      "cat": "Время",
+      "name": "Установить дату и время",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "year",
+          "name": "Год",
+          "type": "number",
+          "initial": 1
+        },
+        {
+          "id": "month",
+          "name": "Месяц",
+          "type": "number",
+          "initial": 1
+        },
+        {
+          "id": "day",
+          "name": "День",
+          "type": "number",
+          "initial": 1
+        },
+        {
+          "id": "hour",
+          "name": "Час",
+          "type": "number",
+          "initial": 8
+        },
+        {
+          "id": "minute",
+          "name": "Минута",
+          "type": "number",
+          "initial": 0
+        }
+      ],
+      "locals": [],
+      "returns": "",
+      "ops": [
+        {
+          "kind": "clock",
+          "unit": "set",
+          "values": {
+            "year": {
+              "kind": "arg",
+              "id": "year"
+            },
+            "month": {
+              "kind": "arg",
+              "id": "month"
+            },
+            "day": {
+              "kind": "arg",
+              "id": "day"
+            },
+            "hour": {
+              "kind": "arg",
+              "id": "hour"
+            },
+            "minute": {
+              "kind": "arg",
+              "id": "minute"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_date",
+      "cat": "Время",
+      "name": "Получить · Дата",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "date"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_time",
+      "cat": "Время",
+      "name": "Получить · Время",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "time"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_week",
+      "cat": "Время",
+      "name": "Получить · Название дня недели",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "week"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_period",
+      "cat": "Время",
+      "name": "Получить · Время суток",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "period"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_full",
+      "cat": "Время",
+      "name": "Получить · Дата и время",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "full"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_monthName",
+      "cat": "Время",
+      "name": "Получить · Название месяца",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "date",
+            "format": "monthName"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_elapsed",
+      "cat": "Время",
+      "name": "Получить · Прошло минут",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "locals": [],
+      "returns": "number",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "ref",
+            "id": "clock_elapsed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "std_sha256",
+      "cat": "Текст",
+      "name": "SHA-256",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [
+        {
+          "id": "text",
+          "type": "string",
+          "name": "Текст",
+          "initial": ""
+        }
+      ],
+      "locals": [],
+      "returns": "string",
+      "ops": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "hash",
+            "value": {
+              "kind": "arg",
+              "id": "text"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "Functions",
+      "name": "Счётная палата",
+      "x": 0,
+      "y": 0,
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Укажи число подходов от 0 до 1000. При нуле функция сразу вернёт 0. При положительном числе она сложит цену каждого подхода в локальной переменной.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "input",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "id": "",
+          "key": "loops",
+          "save": false,
+          "type": "number",
+          "initial": 4,
+          "label": "Подходы",
+          "placeholder": "",
+          "maxLength": 120,
+          "required": false,
+          "multiline": false,
+          "confirm": [],
+          "integer": true,
+          "noApply": false
+        },
+        {
+          "kind": "computed",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "type": "number",
+          "value": {
+            "kind": "fn",
+            "id": "cost",
+            "args": {
+              "count": {
+                "kind": "field",
+                "id": "loops"
+              }
+            }
+          },
+          "name": "Сумма при сложности 2"
+        },
+        {
+          "kind": "computed",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "type": "boolean",
+          "value": {
+            "kind": "fn",
+            "id": "valid",
+            "args": {
+              "n": {
+                "kind": "field",
+                "id": "loops"
+              }
+            }
+          },
+          "name": "Есть работа"
+        }
+      ],
+      "enter": [],
+      "exit": [],
+      "background": ""
+    }
+  ],
+  "rightbar": [],
+  "styles": [],
+  "defaultStyle": "",
+  "characters": [],
+  "main": "bag1fe236b9d7e84cca",
+  "stores": [
+    {
+      "id": "bag1fe236b9d7e84cca",
+      "cat": "",
+      "name": "Основное",
+      "desc": "",
+      "owner": "",
+      "stock": {},
+      "count": null,
+      "weight": null,
+      "volume": null
+    }
+  ],
+  "calendar": {
+    "minutes": 60,
+    "hours": 24,
+    "leap": true,
+    "week": [
+      "Понедельник",
+      "Вторник",
+      "Среда",
+      "Четверг",
+      "Пятница",
+      "Суббота",
+      "Воскресенье"
+    ],
+    "months": [
+      {
+        "name": "Январь",
+        "days": 31
+      },
+      {
+        "name": "Февраль",
+        "days": 28
+      },
+      {
+        "name": "Март",
+        "days": 31
+      },
+      {
+        "name": "Апрель",
+        "days": 30
+      },
+      {
+        "name": "Май",
+        "days": 31
+      },
+      {
+        "name": "Июнь",
+        "days": 30
+      },
+      {
+        "name": "Июль",
+        "days": 31
+      },
+      {
+        "name": "Август",
+        "days": 31
+      },
+      {
+        "name": "Сентябрь",
+        "days": 30
+      },
+      {
+        "name": "Октябрь",
+        "days": 31
+      },
+      {
+        "name": "Ноябрь",
+        "days": 30
+      },
+      {
+        "name": "Декабрь",
+        "days": 31
+      }
+    ],
+    "start": {
+      "year": 1,
+      "month": 1,
+      "day": 1,
+      "hour": 8,
+      "minute": 0,
+      "weekday": 1
+    },
+    "ids": {
+      "year": "clock_year",
+      "month": "clock_month",
+      "day": "clock_day",
+      "hour": "clock_hour",
+      "minute": "clock_minute",
+      "weekday": "clock_weekday",
+      "elapsed": "clock_elapsed"
+    }
+  }
+}

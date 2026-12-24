@@ -1,0 +1,57 @@
+[
+  {
+    "name": "Северная переправа",
+    "description": "Общая игра. Обучите дозорного, соберите снаряжение и зажгите маяк.",
+    "file": "Crossing.json"
+  },
+  {
+    "name": "Тренировочный двор",
+    "description": "Два поля передают сложность и число повторов. Проверьте цену и запас сил.",
+    "file": "Training.json"
+  },
+  {
+    "name": "Счётная палата",
+    "description": "Вложенные функции, ранний возврат, цикл и локальная сумма.",
+    "file": "Functions.json"
+  },
+  {
+    "name": "Перекличка",
+    "description": "Игрок и НПС, скрытый параметр, шаблон и урон выбранной цели.",
+    "file": "Characters.json"
+  },
+  {
+    "name": "Лавка у переправы",
+    "description": "Приоритет оплаты, две валюты, покупка, продажа и сундук.",
+    "file": "Trading.json"
+  },
+  {
+    "name": "Дозорная башня",
+    "description": "Взвешенная выборка из групп, кнопок и иллюстраций.",
+    "file": "RandomContent.json"
+  },
+  {
+    "name": "Смена караула",
+    "description": "Переход через полночь, високосный день и изменение даты.",
+    "file": "Time.json"
+  },
+  {
+    "name": "Пост смотрителя",
+    "description": "Проверка текста по SHA-256 и поиск подстроки. Подсказка есть в сцене.",
+    "file": "Passwords.json"
+  },
+  {
+    "name": "Огни перевала",
+    "description": "Оригинальный проект 1.6. Проверьте автоматическое обновление старых сцен и инвентаря.",
+    "file": "Ogni.json"
+  },
+  {
+    "name": "Lights of the Pass",
+    "description": "English example from 1.6, with subscenes, inventory and a mini-game.",
+    "file": "Lights-of-the-Pass.json"
+  },
+  {
+    "name": "Training yard",
+    "description": "Training with arguments and player input, in English.",
+    "file": "Training-en.json"
+  }
+]

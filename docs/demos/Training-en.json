@@ -1,0 +1,657 @@
+{
+  "version": 7,
+  "assets": [],
+  "language": "en",
+  "sidebar": [
+    {
+      "kind": "param",
+      "id": "stamina",
+      "view": "bar",
+      "color": "#51c7a6",
+      "symbol": "★",
+      "step": 1,
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    },
+    {
+      "kind": "param",
+      "id": "hits",
+      "view": "value",
+      "color": "#51c7a6",
+      "symbol": "★",
+      "step": 1,
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    },
+    {
+      "kind": "param",
+      "id": "count",
+      "view": "value",
+      "color": "#51c7a6",
+      "symbol": "★",
+      "step": 1,
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    },
+    {
+      "kind": "action",
+      "id": "rest",
+      "name": "Catch your breath",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "enabled": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      }
+    }
+  ],
+  "ifid": "60D8A3CD-E831-45D4-B4B8-41A8646A54C7",
+  "title": "Training yard",
+  "theme": {
+    "bg": "#121520",
+    "fg": "#eeeefa",
+    "btn": "#6752b4",
+    "size": 18,
+    "sidebarWidth": 310,
+    "storyWidth": 840,
+    "rightWidth": 280,
+    "rightOpen": false,
+    "background": "",
+    "shade": 55
+  },
+  "start": "yard",
+  "params": [
+    {
+      "id": "stamina",
+      "name": "Stamina",
+      "desc": "",
+      "cat": "",
+      "type": "number",
+      "initial": 30,
+      "min": {
+        "kind": "val",
+        "v": 0
+      },
+      "max": {
+        "kind": "val",
+        "v": 30
+      },
+      "order": 0
+    },
+    {
+      "id": "hero",
+      "name": "Name",
+      "desc": "",
+      "cat": "",
+      "type": "string",
+      "initial": "Ranger",
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "hits",
+      "name": "Hits",
+      "desc": "",
+      "cat": "",
+      "type": "number",
+      "initial": 0,
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "count",
+      "name": "Hits per combo",
+      "desc": "",
+      "cat": "",
+      "type": "number",
+      "initial": 3,
+      "min": {
+        "kind": "val",
+        "v": 1
+      },
+      "max": {
+        "kind": "val",
+        "v": 6
+      },
+      "order": 0
+    },
+    {
+      "id": "verbose",
+      "name": "Detailed log",
+      "desc": "",
+      "cat": "",
+      "type": "boolean",
+      "initial": true,
+      "min": null,
+      "max": null,
+      "order": 0
+    },
+    {
+      "id": "sys_current",
+      "name": "Сцена",
+      "desc": "Название открытой сцены. Обновляется до действий входа.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "current"
+    },
+    {
+      "id": "sys_previous",
+      "name": "Предыдущая сцена",
+      "desc": "Название покинутой сцены. В начале игры строка пустая.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "previous"
+    },
+    {
+      "id": "sys_subscene",
+      "name": "Предыдущая подсцена",
+      "desc": "Окно, из которого выполнен переход в текущую сюжетную сцену. При переходе без подсцены значение пустое.",
+      "cat": "Системные",
+      "type": "string",
+      "initial": "",
+      "min": null,
+      "max": null,
+      "order": 0,
+      "system": "subscene"
+    }
+  ],
+  "items": [],
+  "actions": [
+    {
+      "id": "spend",
+      "cat": "",
+      "name": "Spend stamina",
+      "desc": "One strike. The button passes its cost, move name and whether to display a message.",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": [
+          {
+            "kind": "rule",
+            "left": {
+              "kind": "ref",
+              "id": "stamina"
+            },
+            "op": "ge",
+            "right": {
+              "kind": "arg",
+              "id": "cost"
+            }
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "id": "cost",
+          "name": "Cost",
+          "initial": 5,
+          "type": "number"
+        },
+        {
+          "id": "move",
+          "name": "Move",
+          "initial": "Strike",
+          "type": "string"
+        },
+        {
+          "id": "show",
+          "name": "Show cost",
+          "initial": true,
+          "type": "boolean"
+        }
+      ],
+      "ops": [
+        {
+          "kind": "param",
+          "id": "stamina",
+          "mode": "sub",
+          "value": {
+            "kind": "arg",
+            "id": "cost"
+          }
+        },
+        {
+          "kind": "param",
+          "id": "hits",
+          "mode": "add",
+          "value": {
+            "kind": "val",
+            "v": 1
+          }
+        },
+        {
+          "kind": "if",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": [
+              {
+                "kind": "rule",
+                "left": {
+                  "kind": "arg",
+                  "id": "show"
+                },
+                "op": "eq",
+                "right": {
+                  "kind": "val",
+                  "v": true
+                }
+              }
+            ]
+          },
+          "yes": [
+            {
+              "kind": "say",
+              "text": "⟦hero⟧ · ⟦@move⟧. Cost — ⟦@cost⟧. Remaining — ⟦stamina⟧."
+            }
+          ],
+          "no": []
+        }
+      ]
+    },
+    {
+      "id": "combo",
+      "cat": "",
+      "name": "Combo",
+      "desc": "Check the cost of the entire combo first. Each iteration calls the single strike action.",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": [
+          {
+            "kind": "rule",
+            "left": {
+              "kind": "ref",
+              "id": "stamina"
+            },
+            "op": "ge",
+            "right": {
+              "kind": "calc",
+              "op": "mul",
+              "a": {
+                "kind": "arg",
+                "id": "times"
+              },
+              "b": {
+                "kind": "arg",
+                "id": "unit"
+              }
+            }
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "id": "times",
+          "name": "Repetitions",
+          "initial": 3,
+          "type": "number"
+        },
+        {
+          "id": "unit",
+          "name": "Cost per hit",
+          "initial": 5,
+          "type": "number"
+        }
+      ],
+      "ops": [
+        {
+          "kind": "repeat",
+          "count": {
+            "kind": "arg",
+            "id": "times"
+          },
+          "ops": [
+            {
+              "kind": "call",
+              "id": "spend",
+              "args": {
+                "cost": {
+                  "kind": "arg",
+                  "id": "unit"
+                },
+                "move": {
+                  "kind": "val",
+                  "v": "Combo strike"
+                },
+                "show": {
+                  "kind": "ref",
+                  "id": "verbose"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rest",
+      "cat": "",
+      "name": "Catch your breath",
+      "desc": "",
+      "when": {
+        "kind": "group",
+        "mode": "all",
+        "not": false,
+        "children": []
+      },
+      "inputs": [],
+      "ops": [
+        {
+          "kind": "param",
+          "id": "stamina",
+          "mode": "set",
+          "value": {
+            "kind": "val",
+            "v": 30
+          }
+        }
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "yard",
+      "name": "At the practice dummy",
+      "x": 0,
+      "y": 0,
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "⟦hero⟧, this is your practice dummy. Light and heavy strikes call the same action with different costs.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "text",
+          "text": "Your combo has ⟦count⟧ hits at 5 stamina each. Change your name and combo length in training settings.",
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        }
+      ],
+      "enter": [],
+      "exit": [],
+      "background": "",
+      "columns": 1,
+      "groups": [],
+      "choices": [
+        {
+          "name": "Light strike · −5",
+          "to": "",
+          "calls": [
+            {
+              "id": "spend",
+              "required": true,
+              "args": {
+                "cost": {
+                  "kind": "val",
+                  "v": 5
+                },
+                "move": {
+                  "kind": "val",
+                  "v": "Light strike"
+                },
+                "show": {
+                  "kind": "ref",
+                  "id": "verbose"
+                }
+              }
+            }
+          ],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "name": "Heavy strike · −12",
+          "to": "",
+          "calls": [
+            {
+              "id": "spend",
+              "required": true,
+              "args": {
+                "cost": {
+                  "kind": "val",
+                  "v": 12
+                },
+                "move": {
+                  "kind": "val",
+                  "v": "Heavy strike"
+                },
+                "show": {
+                  "kind": "ref",
+                  "id": "verbose"
+                }
+              }
+            }
+          ],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "name": "Perform combo",
+          "to": "",
+          "calls": [
+            {
+              "id": "combo",
+              "required": true,
+              "args": {
+                "times": {
+                  "kind": "ref",
+                  "id": "count"
+                },
+                "unit": {
+                  "kind": "val",
+                  "v": 5
+                }
+              }
+            }
+          ],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "name": "Training settings",
+          "to": "setup",
+          "calls": [],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "mode": "modal"
+        }
+      ]
+    },
+    {
+      "id": "setup",
+      "name": "Training setup",
+      "x": 340,
+      "y": 0,
+      "blocks": [
+        {
+          "kind": "input",
+          "id": "hero",
+          "label": "What is your name?",
+          "placeholder": "",
+          "maxLength": 32,
+          "integer": false,
+          "multiline": false,
+          "required": true,
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "input",
+          "id": "count",
+          "label": "",
+          "placeholder": "",
+          "maxLength": 32,
+          "integer": true,
+          "multiline": false,
+          "required": false,
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        },
+        {
+          "kind": "input",
+          "id": "verbose",
+          "label": "",
+          "placeholder": "",
+          "maxLength": 32,
+          "integer": false,
+          "multiline": false,
+          "required": false,
+          "when": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          }
+        }
+      ],
+      "enter": [],
+      "exit": [],
+      "background": "",
+      "columns": 1,
+      "groups": [],
+      "choices": [
+        {
+          "name": "Accept and return",
+          "to": "",
+          "calls": [],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "mode": "close"
+        },
+        {
+          "name": "Discard input",
+          "to": "",
+          "calls": [],
+          "group": "",
+          "style": "",
+          "visible": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "enabled": {
+            "kind": "group",
+            "mode": "all",
+            "not": false,
+            "children": []
+          },
+          "mode": "close",
+          "submit": false
+        }
+      ]
+    }
+  ],
+  "rightbar": [],
+  "styles": [],
+  "defaultStyle": ""
+}

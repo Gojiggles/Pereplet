@@ -1,5 +1,6 @@
 // Local definitions are scoped to one action. Only explicit overrides live on a call.
-const localInputs = () => (area === 'actions' ? current()?.inputs || [] : []);
+const localInputs = () =>
+  area === 'actions' ? [...(current()?.inputs || []), ...(current()?.locals || [])] : [];
 const localList = (t) => named(localInputs().filter((x) => !t || x.type === t));
 const boolChoice = (value, title, fn) =>
   select(value, { true: tr('Да'), false: tr('Нет') }, (v) => fn(v === 'true'), title);
@@ -12,7 +13,17 @@ function editDefinition(a, input, type) {
     Object.values(o).forEach(scan);
   }
   // Only traverse model records. Asset bytes never enter this walk.
-  for (const list of [P.items, P.actions, P.scenes, P.sidebar, P.rightbar]) scan(list);
+  for (const list of [
+    P.items,
+    P.actions,
+    P.scenes,
+    P.sidebar,
+    P.rightbar,
+    P.params,
+    P.characters,
+    P.stores,
+  ])
+    scan(list);
   const promptText = remove ? tr('Удалить аргумент') : tr('Изменить тип аргумента');
   if (
     (remove || bound.length) &&
@@ -25,7 +36,7 @@ function editDefinition(a, input, type) {
         ' · ' +
         bound.length +
         '. ' +
-        tr('Проверьте операции и условия действия.')
+        tr('Проверьте операции и условия действия.'),
     )
   )
     return render();
@@ -34,7 +45,7 @@ function editDefinition(a, input, type) {
     if (remove) a.inputs.splice(a.inputs.indexOf(input), 1);
     else {
       input.type = type;
-      input.initial = blank(type);
+      input.initial = entities[type] ? P[entities[type]][0]?.id || '' : blank(type);
     }
   });
 }
@@ -49,7 +60,7 @@ function inputsUI(a) {
             '<div class="argDef">' +
             row(
               field(x, 'name', tr('Имя аргумента')),
-              tool('trash', tr('Удалить аргумент'), () => editDefinition(a, x))
+              tool('trash', tr('Удалить аргумент'), () => editDefinition(a, x)),
             ) +
             row(
               wrap(
@@ -57,12 +68,14 @@ function inputsUI(a) {
                 '<select' +
                   bind((el) => editDefinition(a, x, el.value), 'change') +
                   '>' +
-                  opts(Object.entries(types), x.type) +
-                  '</select>'
+                  opts(Object.entries({ ...types, ...extraTypes }), x.type) +
+                  '</select>',
               ),
-              lit(x, 'initial', x.type, tr('По умолчанию'))
+              entities[x.type]
+                ? pick(x, 'initial', targets(x.type, false), 'По умолчанию')
+                : lit(x, 'initial', x.type, tr('По умолчанию')),
             ) +
-            '</div>'
+            '</div>',
         )
         .join('') +
       addBtn(tr('Добавить аргумент'), () => {
@@ -72,7 +85,7 @@ function inputsUI(a) {
           type: 'number',
           initial: 0,
         });
-      })
+      }),
   );
 }
 function actionPicker(call, title = '') {
@@ -83,7 +96,7 @@ function actionPicker(call, title = '') {
       call.id = id;
       delete call.args;
     },
-    title
+    title,
   );
 }
 function bindingsUI(call, attach = () => {}) {
@@ -115,7 +128,7 @@ function bindingsUI(call, attach = () => {}) {
               delete data[x.id];
             }),
           'link',
-          tr('Вернуть значение по умолчанию')
+          tr('Вернуть значение по умолчанию'),
         ) +
         '</div>' +
         exprUI(target, x.id, x.type, false, persist) +
@@ -131,7 +144,7 @@ function bindingsUI(call, attach = () => {}) {
           tr('Удалить лишние аргументы'),
           'trash',
           () => edit(() => stale.forEach((k) => delete data[k])),
-          'link danger'
+          'link danger',
         )
       : '')
   );
@@ -157,7 +170,7 @@ function callsUI(list, choice = false) {
                   call.required = e.checked;
                   attach();
                 }),
-              'change'
+              'change',
             ) +
             '>' +
             h(tr('Отменить выбор, если действие недоступно')) +
@@ -170,11 +183,33 @@ function callsUI(list, choice = false) {
   );
 }
 function inputUI(b) {
-  const p = by(P.params, b.id);
+  const p = b.save === false ? b : by(P.params, b.id);
   const targets = named(P.params.filter((p) => !p.system));
   return (
-    pick(b, 'id', targets, tr('Записать в параметр')) +
-    (!targets.length ? hint(tr('Создайте обычный параметр в разделе «Параметры».')) : '') +
+    boolChoice(b.save !== false, tr('Запись в игровой параметр'), (v) => {
+      b.save = v;
+      if (!v) {
+        b.type = p?.type || 'number';
+        b.initial = p?.initial ?? 0;
+      }
+    }) +
+    (b.save !== false
+      ? pick(b, 'id', targets, tr('Записать в параметр'))
+      : row(
+          select(
+            b.type,
+            types,
+            (v) => {
+              b.type = v;
+              b.initial = blank(v);
+            },
+            tr('Тип поля'),
+          ),
+          lit(b, 'initial', b.type, tr('В начале')),
+        )) +
+    (b.save !== false && !targets.length
+      ? hint(tr('Создайте обычный параметр в разделе «Параметры».'))
+      : '') +
     field(b, 'label', tr('Подпись поля'), 'text', p?.name || '') +
     (p?.type === 'number'
       ? boolChoice(!!b.integer, tr('Только целые числа'), (v) => (b.integer = v))
@@ -182,14 +217,25 @@ function inputUI(b) {
         ? field(b, 'placeholder', tr('Подсказка внутри поля')) +
           row(
             boolChoice(b.multiline, tr('Несколько строк'), (v) => (b.multiline = v)),
-            field(b, 'maxLength', tr('Длина текста'), 'number')
+            field(b, 'maxLength', tr('Длина текста'), 'number'),
           ) +
           boolChoice(b.required, tr('Обязательное поле'), (v) => (b.required = v))
         : '') +
+    (p?.type === 'string' && !b.multiline
+      ? boolChoice(!!b.password, tr('Скрывать ввод'), (v) => (b.password = v))
+      : '') +
+    fold(
+      b,
+      'confirm',
+      tr('При подтверждении ввода'),
+      field(b, 'confirmName', 'Подпись кнопки', 'text', 'Применить') +
+        boolChoice(!b.noApply, tr('Показать кнопку подтверждения'), (v) => (b.noApply = !v)) +
+        callsUI(b.confirm, true),
+    ) +
     hint(
       tr(
-        'Тип и начальное значение берутся из параметра. «Применить» обновляет сцену. Выборы могут принимать ввод до выполнения действий.'
-      )
+        'Для передачи аргумента выберите источник «Поле ввода». Отдельная кнопка сцены может принять сразу несколько полей.',
+      ),
     )
   );
 }
