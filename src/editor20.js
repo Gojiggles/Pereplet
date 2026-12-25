@@ -85,6 +85,7 @@ const inputOptions = (t) =>
       .map((b) => [b.key, s.name + ' · ' + (b.label || by(P.params, b.id)?.name || b.key)]),
   );
 function valueType(e) {
+  if (e.kind === 'isActive') return 'boolean';
   if (e.kind === 'stat') return e.statType || 'number';
   if (e.kind === 'arg') return by(localInputs(), e.id)?.type;
   if (e.kind === 'val') return typeof e.v;
@@ -113,6 +114,7 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
       fn: tr('Результат функции'),
       stat: tr('Характеристика'),
     });
+  if (t === 'boolean') choices.isActive = tr('Активное хранилище персонажа');
   if (localList(t).length) choices.arg = tr('Аргумент / локальная');
   if (t === 'string')
     Object.assign(choices, {
@@ -130,6 +132,7 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
   const source = select(kind, choices, (v) => {
     o[k] = {
       none: null,
+      isActive: { kind: v, target: targets('character')[0]?.[0] || '', store: P.main },
       arg: { kind: v, id: localList(t)[0]?.[0] || '' },
       scene: { kind: v, id: P.start },
       val: val(entity ? named(P[entity])[0]?.[0] || '' : blank(t)),
@@ -176,6 +179,7 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
       row(source, pick(e, 'id', inputOptions(t))) +
       (!inputOptions(t).length ? hint(tr('Добавьте поле нужного типа в сцену')) : '')
     );
+  if (kind === 'isActive') return source + activeTestUI(e);
   if (kind === 'stat') return source + statUI(e, t);
   if (kind === 'hash') return source + exprUI(e, 'value', 'string');
   if (kind === 'date') return row(source, pick(e, 'format', timeFormats));
@@ -196,7 +200,16 @@ function exprUI(o, k, t = 'number', limit = false, written = null) {
     '</div>'
   );
 }
+function activeTestUI(e) {
+  return row(pick(e, 'target', targets('character'), tr('Персонаж')), storeUI(e));
+}
 function ruleUI(r, g, i) {
+  const active =
+    r.left.kind === 'isActive' &&
+    r.right?.kind === 'val' &&
+    r.right.v === true &&
+    ['eq', 'ne'].includes(r.op);
+
   const t = valueType(r.left) || 'number';
   const ops =
     t === 'number'
@@ -218,9 +231,15 @@ function ruleUI(r, g, i) {
     '<div class="nested">' +
     row(
       select(
-        t,
-        types,
+        active ? 'active' : t,
+        { ...types, active: tr('Активное хранилище персонажа') },
         (v) => {
+          if (v === 'active') {
+            r.left = { kind: 'isActive', target: targets('character')[0]?.[0] || '', store: P.main };
+            r.right = val(true);
+            r.op = 'eq';
+            return;
+          }
           r.left = val(blank(v));
           r.right = val(blank(v));
           r.op = 'eq';
@@ -229,26 +248,53 @@ function ruleUI(r, g, i) {
       ),
       tools(g.children, i),
     ) +
-    exprUI(r, 'left', t, false, () => {
-      if (r.op === 'has' && r.left.kind !== 'qty') r.op = 'eq';
-    }) +
-    pick(r, 'op', ops) +
-    (r.op === 'has' ? '' : exprUI(r, 'right', t)) +
-    (t === 'string'
-      ? row(
-          boolChoice(r.sensitive !== false, tr('Учитывать регистр'), (v) => (r.sensitive = v)),
-          boolChoice(!!r.trim, tr('Убрать пробелы по краям'), (v) => (r.trim = v)),
-        )
-      : '') +
-    (hash ? button(tr('Получить и подставить SHA-256'), 'settings', () => hashDialog(r), 'link') : '') +
+    (active
+      ? pick(r.left, 'target', targets('character'), tr('Персонаж')) +
+        pick(r, 'op', { eq: tr('Использует'), ne: tr('Не использует') }) +
+        storeUI(r.left)
+      : exprUI(r, 'left', t, false, () => {
+          if (r.op === 'has' && r.left.kind !== 'qty') r.op = 'eq';
+        }) +
+        pick(r, 'op', ops) +
+        (r.op === 'has' ? '' : exprUI(r, 'right', t)) +
+        (t === 'string'
+          ? row(
+              boolChoice(r.sensitive !== false, tr('Учитывать регистр'), (v) => (r.sensitive = v)),
+              boolChoice(!!r.trim, tr('Убрать пробелы по краям'), (v) => (r.trim = v)),
+            )
+          : '') +
+        (hash
+          ? button(tr('Получить и подставить SHA-256'), 'settings', () => hashDialog(r), 'link')
+          : '')) +
     '</div>'
   );
 }
 function functionUI(a) {
   return (
     section(
-      tr('Результат'),
-      pick(a, 'returns', { '': tr('Действие без результата'), ...types }, tr('Тип возврата')) +
+      tr('Действия'),
+      select(
+        a.trigger ? 'trigger' : a.returns || '',
+        {
+          '': tr('Действие без результата'),
+          trigger: tr('Триггер'),
+          ...Object.fromEntries(Object.entries(types).map(([k, v]) => [k, tr('Функция') + ' · ' + v])),
+        },
+        (v) => {
+          a.trigger = v === 'trigger';
+          a.returns = a.trigger ? '' : v;
+          if (a.trigger) a.priority ??= 0;
+        },
+        tr('Тип действия'),
+      ) +
+        (a.trigger
+          ? field(a, 'priority', tr('Приоритет'), 'number') +
+            hint(
+              tr(
+                'Проверяется после каждого хода. Сначала выполняются триггеры с большим приоритетом. Переход завершает проверку. Аргументы берутся по умолчанию.',
+              ),
+            )
+          : '') +
         (a.returns
           ? hint(
               tr(
@@ -311,6 +357,8 @@ function extraOp(k) {
     local: { kind: k, id: x?.id || '', mode: 'set', value: val(blank(x?.type || 'number')) },
     move: { kind: k, store, id, dest: P.stores[1]?.id || store, value: val(1) },
     active: { kind: k, target, store },
+    navigate: { kind: k, to: P.start, mode: 'story' },
+    portrait: { kind: k, target, image: recommendedAsset('image')?.id || '' },
     stat: { kind: k, target, stat: ':level', mode: 'sub', value: val(1) },
     clock: { kind: k, unit: 'minute', values: { amount: val(1) } },
   }[k];
@@ -372,6 +420,25 @@ function extraOpUI(o) {
         pick(o, 'id', targets('item'), tr('Предмет')) +
         row(storeUI(o, 'store', tr('Откуда')), storeUI(o, 'dest', tr('Куда'))) +
         exprUI(o, 'value')
+      );
+    case 'navigate':
+      return (
+        pick(o, 'mode', { story: routeNames.story, modal: routeNames.modal }, tr('Режим')) +
+        pick(o, 'to', named(P.scenes), tr('Целевая сцена')) +
+        hint(
+          tr(
+            'Переход произойдёт после действий. Первый вызов сцены имеет приоритет над переходом кнопки.',
+          ),
+        )
+      );
+    case 'portrait':
+      return (
+        pick(o, 'target', targets('character'), tr('Персонаж')) +
+        portraitThumb(o.image) +
+        selectMedia(o, 'image', 'image') +
+        (o.image
+          ? button(tr('Вернуть портрет из карточки'), 'undo', () => edit(() => (o.image = '')), 'link')
+          : hint(tr('Восстановится портрет из карточки с учётом номера портрета.')))
       );
     case 'active':
       return pick(o, 'target', targets('character'), tr('Персонаж')) + storeUI(o);

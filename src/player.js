@@ -1,6 +1,7 @@
 // Executed inside SugarCube as Story JavaScript.
 function player(P, rules) {
   const R = rules(P);
+  let pending = [];
   const sizes = panelSizer(P.previewLayout ? 'preview.' + P.previewLayout : 'game.' + P.ifid);
   document.documentElement.lang = P.language;
   // Start a new run on opening the HTML. Explicit slot and disk saves stay intact.
@@ -37,7 +38,9 @@ function player(P, rules) {
   $(document).on(':passageinit', () => {
     if (!State.variables.rpg) {
       try {
-        State.variables.rpg = R.initial();
+        const first = R.startGame();
+        State.variables.rpg = first.next;
+        pending = first.ids;
       } catch (e) {
         State.variables.rpg = { startError: e.message };
       }
@@ -145,12 +148,21 @@ function player(P, rules) {
       // Windows live only in this passage's DOM. SugarCube snapshots contain
       // the effects of their actions but never a stack of open dialogs.
       const layers = [];
-      function move(next) {
+      function move(next, ids = []) {
+        pending = ids;
         State.variables.rpg = next;
         Engine.play('Scene_' + next.scene);
       }
       const values = (state) =>
-        JSON.stringify([state.p, state.i, state.bags, state.active, state.fields, state.rolls]);
+        JSON.stringify([
+          state.p,
+          state.i,
+          state.bags,
+          state.active,
+          state.portraits,
+          state.fields,
+          state.rolls,
+        ]);
       function commitLocal(next, changed) {
         // Keep history independent of later in-place edits to active variables.
         const snapshot = JSON.parse(JSON.stringify(next));
@@ -181,8 +193,9 @@ function player(P, rules) {
         root.classList.toggle('hasSubscene', !!layers.length);
       }
       function show(id, parentLog, source) {
-        const bag = id === '@inventory';
-        const child = bag ? { name: source?.name || tr('Инвентарь') } : scenes.get(id);
+        const bag = id === '@inventory',
+          trade = id === '@trade';
+        const child = trade ? source : bag ? { name: source?.name || tr('Инвентарь') } : scenes.get(id);
         const wnd = el('dialog', 'subscene'),
           titlebar = el('div', 'subHead'),
           body = el('article', 'subBody');
@@ -195,7 +208,7 @@ function player(P, rules) {
         wnd.setAttribute('aria-label', child.name);
         wnd.dataset.scene = id;
         wnd.append(titlebar, body);
-        if (!bag && (child.background || P.theme.background)) paint(wnd, child);
+        if (!bag && !trade && (child.background || P.theme.background)) paint(wnd, child);
         wnd.oncancel = (e) => {
           e.preventDefault();
           if (wnd === layers.at(-1)?.window) close.click();
@@ -204,7 +217,18 @@ function player(P, rules) {
         root.classList.add('hasSubscene');
         if (layers.length) layers.at(-1).window.inert = true;
         layers.push({ id, window: wnd, body, stamp: values(s), parentLog });
-        if (bag) {
+        if (trade) {
+          const layer = layers.at(-1);
+          layer.trade = source;
+          layer.refresh = () => {
+            const y = body.scrollTop;
+            const log = el('div', 'log', s.log.join('\n'));
+            log.hidden = !s.log.length;
+            body.replaceChildren(el('div', 'notice'), tradeBlock(source), log);
+            body.scrollTop = y;
+          };
+          layer.refresh();
+        } else if (bag) {
           wnd.classList.add('inventoryWindow');
           // A search input normally consumes Escape to clear the query.
           // Always close just this layer, even inside the editor's preview dialog.
@@ -254,9 +278,17 @@ function player(P, rules) {
           body.scrollTop = offset;
         }
       }
-      function act(calls, to = '', mode = 'story', score = null, source = null, fields = []) {
+      function act(
+        calls,
+        to = '',
+        mode = 'story',
+        score = null,
+        source = null,
+        fields = [],
+        update = null,
+      ) {
         if (!root.isConnected) return;
-        const { next, ids, local } = R.route(
+        const { next, ids, local, retained } = R.route(
           s,
           layers.map((x) => x.id),
           calls,
@@ -264,10 +296,12 @@ function player(P, rules) {
           mode,
           score,
           fields,
+          update,
+          layers.find((l) => l.trade)?.trade || (mode === 'trade' ? source : null),
         );
-        if (!local) return move(next);
+        if (!local) return move(next, ids);
         const parentLog = s.log;
-        if (ids.length < layers.length && !next.log.length) next.log = layers[ids.length].parentLog;
+        if (retained < layers.length && !next.log.length) next.log = layers[retained].parentLog;
         const changed = values(s) !== values(next);
         commitLocal(next, changed);
         if (changed) {
@@ -282,17 +316,12 @@ function player(P, rules) {
             target.scrollTop = pos;
           }
         }
-        if (ids.length > layers.length) show(ids.at(-1), parentLog, source);
-        else {
-          while (layers.length > ids.length) drop();
-          updateBody();
-        }
+        while (layers.length > retained) drop();
+        if (changed || ids.length === retained) updateBody();
+        for (const id of ids.slice(retained)) show(id, parentLog, source);
       }
       function resume() {
-        // Preserve everything earned on the page, but skip the origin's enter list.
-        const next = R.turn(s, [], s.origin, null, true);
-        delete next.origin;
-        move(next);
+        act([], s.origin, 'resume');
       }
       const back = button(tr('Назад'), () => Engine.backward(), State.activeIndex > 0, 'back');
       const forward = button(
@@ -655,7 +684,8 @@ function player(P, rules) {
           paint: (n) => grid.style.setProperty('--bag-top', n + 'px'),
         });
         grid.append(list, split, stacked, detail);
-        body.append(notice, filter, grid);
+        const capacity = el('div', 'bagCapacity');
+        body.append(notice, capacity, filter, grid);
         const layer = layers.at(-1);
         layer.resizeBag = () => {
           if (!layer.window.open) return;
@@ -697,6 +727,28 @@ function player(P, rules) {
               const a = actions.get(link.id);
               const use = linkedButton(link, link.name || a.name, matches(link.when), 'useItem');
               links.append(use);
+            }
+            if (item.discardable !== false) {
+              const qty = el('input', 'units'),
+                controls = el('div', 'discardRow');
+              qty.type = 'number';
+              qty.min = qty.step = qty.value = '1';
+              qty.max = String(R.bag(s, store)[item.id]);
+              qty.setAttribute('aria-label', tr('Выбросить · количество'));
+              const dropButton = button(
+                tr('Выбросить'),
+                () => {
+                  const amount = qty.valueAsNumber;
+                  if (!confirm(tr('Выбросить') + ' «' + item.name + '» × ' + amount + '?')) return;
+                  commitWidget((n) => R.discard(n, store, item.id, amount));
+                },
+                true,
+                'discard',
+              );
+              qty.required = true;
+              qty.oninput = () => (dropButton.disabled = !qty.validity.valid);
+              controls.append(qty, dropButton);
+              links.append(controls);
             }
             if (links.childElementCount) detail.append(links);
             else detail.append(el('small', '', tr('Нет действий')));
@@ -748,6 +800,17 @@ function player(P, rules) {
           describe();
         }
         function refresh() {
+          const storeId = R.bagId(s, store);
+          const labels = Object.entries({ count: tr('Штук'), weight: tr('Вес'), volume: tr('Объём') });
+          const total = R.totals(s, storeId);
+          const fmt = (n) =>
+            Number(n.toPrecision(12)).toLocaleString(P.language, { maximumSignificantDigits: 12 });
+          const limits = labels.flatMap(([key, label]) => {
+            const max = R.cap(s, storeId, key);
+            return Number.isFinite(max) ? [label + ' ' + fmt(total[key]) + ' / ' + fmt(max)] : [];
+          });
+          capacity.hidden = !limits.length;
+          capacity.textContent = [P.stores.find((b) => b.id === storeId).name, ...limits].join(' · ');
           owned = P.items.filter(
             (i) => R.bag(s, store)[i.id] > 0 && (category === null || category === i.cat),
           );
@@ -889,6 +952,17 @@ function player(P, rules) {
                 panel.append(open);
               } else collection(b);
               break;
+            case 'trade':
+              panel.append(
+                button(
+                  b.name,
+                  () => act(b.enter, '', 'trade', null, b),
+                  matches(b.enabled),
+                  'sideAction tradeButton',
+                  b.style,
+                ),
+              );
+              break;
             case 'action':
               panel.append(linkedButton(b, b.name, matches(b.enabled), 'sideAction', b.style));
               break;
@@ -919,6 +993,12 @@ function player(P, rules) {
         rightPanel.scrollTop = rightScroll;
       });
       draw(scene, story, false);
+      const opening = pending;
+      pending = [];
+      if (opening.length)
+        $(document).one(':passagedisplay', () => {
+          if (root.isConnected) for (const id of opening) show(id, s.log);
+        });
       function playerField(b, inputs) {
         const p = b.save === false ? b : params.get(b.id),
           number = p.type === 'number',
@@ -978,22 +1058,7 @@ function player(P, rules) {
         return field;
       }
       function commitWidget(update) {
-        const next = JSON.parse(JSON.stringify(s));
-        next.log = [];
-        update(next);
-        if (!layers.length) return move(next);
-        commitLocal(next, true);
-        for (const [target, list] of [
-          [panel, P.sidebar],
-          [rightPanel, P.rightbar],
-        ]) {
-          const pos = target.scrollTop;
-          releaseContent(target);
-          target.replaceChildren();
-          sidebar(target, list);
-          target.scrollTop = pos;
-        }
-        updateBody();
+        act([], '', 'stay', null, null, [], update);
       }
       function computed(b, state = s) {
         const box = el('div', 'computed');
@@ -1008,6 +1073,7 @@ function player(P, rules) {
         return box;
       }
       function portraitId(c) {
+        if (s.portraits?.[c.id]) return s.portraits[c.id];
         const n = s.p[c.portraitParam];
         return c.portraits?.find((v) => v.number === n)?.image || c.image;
       }

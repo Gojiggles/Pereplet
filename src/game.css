@@ -1029,3 +1029,25 @@ html:has(.adventure .subscene[open]) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.adventure .bagCapacity {
+  flex: none;
+  font-size: .94em;
+  font-weight: 600;
+  margin-bottom: .85em;
+  overflow-wrap: anywhere;
+}
+.adventure .discardRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55em;
+  margin: .8em 0;
+}
+.adventure .discardRow .units {
+  width: 5.5em;
+  max-width: 100%;
+}
+.adventure .discardRow .discard {
+  flex: 1 1 auto;
+  width: auto;
+}

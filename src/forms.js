@@ -184,6 +184,12 @@ const condUI = (g, name = tr('Условия')) =>
     conditions(g),
   );
 const opNames = {
+  get navigate() {
+    return tr('Вызвать сцену или подсцену');
+  },
+  get portrait() {
+    return tr('Заменить портрет');
+  },
   get return() {
     return tr('Вернуть значение');
   },
@@ -393,6 +399,11 @@ function paramUI(p) {
 function itemUI(i) {
   return (
     itemExtras(i) +
+    boolChoice(
+      i.discardable !== false,
+      tr('Можно выбрасывать из инвентаря'),
+      (v) => (i.discardable = v),
+    ) +
     (i.image
       ? row(
           '<img class="preview" src="' + previewURL(i.image) + '">',
@@ -456,6 +467,14 @@ function mediaPlacement(b) {
   );
 }
 function newSide(kind) {
+  if (kind === 'trade')
+    return {
+      ...createBlock(kind),
+      name: tr('Торговля и обмен'),
+      enabled: group(),
+      enter: [],
+      exit: [],
+    };
   if (['computed', 'status', 'portrait'].includes(kind)) return createBlock(kind);
   const first = (list) => list[0]?.id || '';
   const base = { kind, when: group() };
@@ -508,6 +527,15 @@ function categoryPicker(b) {
   );
 }
 function sideBody(b) {
+  if (b.kind === 'trade')
+    return (
+      field(b, 'name', tr('Подпись кнопки')) +
+      stylePick(b) +
+      condUI(b.enabled, tr('Доступность')) +
+      tradeUI(b) +
+      fold(b, 'opening', tr('При открытии'), callsUI(b.enter, true)) +
+      fold(b, 'closing', tr('При закрытии'), callsUI(b.exit))
+    );
   if (['computed', 'status', 'portrait'].includes(b.kind)) return blockBody(b);
   switch (b.kind) {
     case 'text':
@@ -754,7 +782,7 @@ function form(k, o) {
             ? itemUI(o)
             : categoryUI(o) +
               functionUI(o) +
-              condUI(o.when, tr('Условия выполнения')) +
+              condUI(o.when, o.trigger ? tr('Условия срабатывания') : tr('Условия выполнения')) +
               section(tr('Операции'), opsUI(o.ops))) +
     fold(o, 'id', tr('Идентификатор'), '<code>' + h(o.id) + '</code>') +
     '</div>'
@@ -787,7 +815,7 @@ function settingsUI() {
     stylesUI() +
     section(
       tr('Формат'),
-      hint(tr('Переплёт 2.1.3 · JSON 8 · SugarCube ') + FORMAT.version) +
+      hint(tr('Переплёт 2.1.4 · JSON 8 · SugarCube ') + FORMAT.version) +
         '<code>' +
         h(P.ifid) +
         '</code>',

@@ -1,4 +1,4 @@
-"""2.1.3. Check real editor controls, exported SugarCube state and copied references."""
+"""2.1.4. Check real editor controls, exported SugarCube state and copied references."""
 from probe import *
 p.set_default_timeout(4300)
 def hit(page,label):
@@ -53,11 +53,11 @@ assert p.evaluate("""()=>{
 print('PASS NPC template button')
 
 print(p.evaluate("""()=>{
- const pass=[];
+ const original=P,pass=[]; P=clone(P);
  const test=(condition,label)=>{if(!condition)throw Error(label);pass.push(label)};
  const t=P.characters[0],other=P.characters[1],copy=make.characters();
  const a=by(P.actions,t.stats[1].cost.id), attr=by(P.params,t.stats[1].id);
- const f=clone(a);f.id=uid('fn');f.inputs.push({id:'literal',type:'string',initial:''});
+ const f=clone(a);f.id=uid('fn');f.inputs.push({id:'literal',name:'Литерал',type:'string',initial:''});
  P.actions.push(f);
  const call={kind:'fn',id:f.id,args:{literal:val(t.id)}};
  const global=statParam(other,'Общее',9);
@@ -78,7 +78,7 @@ print(p.evaluate("""()=>{
  let failed=false;
  try{r.turn(s,[{id:P.actions.find(a=>a.name==='Назначить позывной').id,args:{who:val(copy.id)}}])}catch(e){failed=e.message.includes('тип характеристики')}
  test(failed,'wrong type rejected at runtime');
- return pass;
+ P=original; return pass;
 }"""))
 export('Watchbook')
 g=br.new_page(offline=True,viewport={'width':1280,'height':800})

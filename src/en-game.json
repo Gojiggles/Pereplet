@@ -143,5 +143,10 @@
   "Ширина списка предметов": "Item list width",
   "Цена за штуку": "Unit price",
   "Неверный тип характеристики": "Incorrect stat type",
-  "Слишком длинная текстовая характеристика": "Text stat is too long"
+  "Слишком длинная текстовая характеристика": "Text stat is too long",
+  "Выберите персонажа": "Select a character",
+  "Выбросить": "Discard",
+  "Выбросить · количество": "Quantity to discard",
+  "Проверьте количество": "Check the quantity",
+  "Слишком много переходов за ход": "Too many transitions in one turn"
 }

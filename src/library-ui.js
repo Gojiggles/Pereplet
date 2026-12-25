@@ -40,7 +40,17 @@ function selectMedia(o, k, kind) {
     .sort((a, b) => Number(b.kind === kind) - Number(a.kind === kind));
   return (
     '<div class="assetPicker">' +
-    select(o[k], [['', tr('Выберите из библиотеки')], ...named(choices)], (id) => (o[k] = id)) +
+    select(
+      o[k],
+      [
+        ['', tr('Выберите из библиотеки')],
+        ...named(choices).map(([id, name], i) => [
+          id,
+          choices[i].cat ? choices[i].cat + ' / ' + name : name,
+        ]),
+      ],
+      (id) => (o[k] = id),
+    ) +
     filePicker(tr('Загрузить файл'), kind, false, (arr) => (o[k] = arr[0].id)) +
     '</div>'
   );
@@ -92,30 +102,35 @@ function assetList() {
         '</select>',
       '<small>' + fmtBytes(totalBytes(P.assets)) + '</small>',
     ) +
-    '<div id="entries">' +
-    P.assets
-      .map(
-        (a) =>
-          '<button class="entry ' +
-          (current() === a ? 'selected' : '') +
-          '" data-id="' +
-          a.id +
-          '"' +
-          bind(() => selectObj(a.id)) +
-          '><span class="entryIcon">' +
-          snippet(a) +
-          '</span><span><b>' +
-          h(a.name) +
-          '</b><small>' +
-          kinds[a.kind] +
-          ' · ' +
-          fmtBytes(a.bytes) +
-          (a.cat ? ' · ' + h(a.cat) : '') +
-          '</small></span></button>',
-      )
-      .join('') +
+    '<div class="folderActions">' +
+    folderButtons() +
+    '</div><div id="entries">' +
+    entries() +
     '</div></div>'
   );
+}
+function assetLeaf(list) {
+  return list
+    .map(
+      (a) =>
+        '<button class="entry ' +
+        (current() === a ? 'selected' : '') +
+        '" data-id="' +
+        a.id +
+        '"' +
+        bind(() => selectObj(a.id)) +
+        '><span class="entryIcon">' +
+        snippet(a) +
+        '</span><span><b>' +
+        h(a.name) +
+        '</b><small>' +
+        kinds[a.kind] +
+        ' · ' +
+        fmtBytes(a.bytes) +
+        (a.cat ? ' · ' + h(a.cat) : '') +
+        '</small></span></button>',
+    )
+    .join('');
 }
 function resourceUI(a) {
   if (!a)
@@ -151,7 +166,7 @@ function resourceUI(a) {
     '</div>' +
     field(a, 'name', tr('Название')) +
     row(
-      field(a, 'cat', tr('Категория')),
+      categoryUI(a),
       pick(
         a,
         'kind',

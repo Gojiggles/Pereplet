@@ -159,7 +159,7 @@ function loadProject(obj, ask = true, stored = null, autoSave = true) {
   lastField = null;
   render(true);
   if (autoSave) backup();
-  if (old) toast(tr('Проект обновлён до версии 2.1.3. Сохраните новую копию.'));
+  if (old) toast(tr('Проект обновлён до версии 2.1.4. Сохраните новую копию.'));
 }
 function go(k, id) {
   area = k;
@@ -503,7 +503,7 @@ function folderPath(o) {
   return parts.length ? parts.slice(0, 12) : [tr('Без категории')];
 }
 function revealFolder(o) {
-  if (!o || !['params', 'items', 'actions', 'characters', 'stores'].includes(area)) return;
+  if (!o || !['params', 'items', 'actions', 'characters', 'stores', 'assets'].includes(area)) return;
   let k = area;
   for (const p of folderPath(o)) {
     k += '/' + p;
@@ -540,7 +540,7 @@ function entries() {
             open +
             '"' +
             bind((e) => {
-              if (closedFolders.has(f.key)) closedFolders.delete(f.key);
+              if (e.getAttribute('aria-expanded') === 'false') closedFolders.delete(f.key);
               else closedFolders.add(f.key);
               e.setAttribute('aria-expanded', String(!closedFolders.has(f.key)));
             }) +
@@ -561,6 +561,7 @@ function entries() {
   return tree(root) || hint(tr('Здесь пока пусто.'));
 }
 function leaf(list) {
+  if (area === 'assets') return assetLeaf(list);
   return list
     .map(
       (o) =>
@@ -586,11 +587,33 @@ function leaf(list) {
                   ? o.id === P.main
                     ? tr('Основное')
                     : Object.values(o.stock).filter(Boolean).length + tr(' позиций')
-                  : (o.returns ? 'ƒ ' + types[o.returns] + ' · ' : '') +
+                  : (o.trigger
+                      ? tr('Триггер') + ' · ' + (o.priority || 0) + ' · '
+                      : o.returns
+                        ? 'ƒ ' + types[o.returns] + ' · '
+                        : '') +
                     tr('Операции · ') +
                     o.ops.length,
         ) +
         '</small></span></button>',
+    )
+    .join('');
+}
+function folderButtons() {
+  return [tr('Раскрыть все'), tr('Свернуть все')]
+    .map((label, i) =>
+      button(
+        label,
+        '',
+        () => {
+          for (const f of document.querySelectorAll('#entries .folder')) {
+            if (i) closedFolders.add(f.dataset.key);
+            else closedFolders.delete(f.dataset.key);
+            f.firstElementChild.setAttribute('aria-expanded', String(!i));
+          }
+        },
+        'link',
+      ),
     )
     .join('');
 }
@@ -607,22 +630,7 @@ function listUI() {
     tr('<input id="filter" placeholder="Поиск" value="') +
     h(query) +
     '"></div><div class="folderActions">' +
-    [tr('Раскрыть все'), tr('Свернуть все')]
-      .map((label, i) =>
-        button(
-          label,
-          '',
-          () => {
-            for (const f of document.querySelectorAll('#entries .folder')) {
-              if (i) closedFolders.add(f.dataset.key);
-              else closedFolders.delete(f.dataset.key);
-              f.firstElementChild.setAttribute('aria-expanded', String(!i));
-            }
-          },
-          'link',
-        ),
-      )
-      .join('') +
+    folderButtons() +
     '</div><div id="entries">' +
     entries() +
     '</div></div>'
@@ -636,7 +644,9 @@ function filter() {
     if (!e.hidden) n++;
   }
   for (const f of document.querySelectorAll('#entries .folder')) {
-    const searching = !!query.trim();
+    const searching = !!query.trim() || (area === 'assets' && !!assetFilter);
+    f.querySelector('.folderTitle small').textContent =
+      f.querySelectorAll('.entry:not([hidden])').length;
     f.hidden = searching && !f.querySelector('.entry:not([hidden])');
     f.firstElementChild.setAttribute(
       'aria-expanded',

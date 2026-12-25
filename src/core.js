@@ -346,6 +346,17 @@ function rules(P, random = Math.random) {
                   clockOp(op, s, args);
                   clamp(s);
                   break;
+                case 'navigate':
+                  frame.destination ??= op;
+                  break;
+                case 'portrait': {
+                  const id = resolve(op.target, args, s);
+                  if (!characters.has(id)) fail(tr('Выберите персонажа'));
+                  s.portraits ??= {};
+                  if (op.image) s.portraits[id] = op.image;
+                  else delete s.portraits[id];
+                  break;
+                }
                 case 'active':
                   s.active[resolve(op.target, args, s)] = bagId(s, op.store, args);
                   break;
@@ -455,6 +466,7 @@ function rules(P, random = Math.random) {
     if (e.kind === 'hash') return sha256(expr(e.value, s, args));
     if (e.kind === 'date') return dateString(s, e.format);
     if (e.kind === 'stat') return s.p[statId(s, e.target, e.stat, args, e.statType)];
+    if (e.kind === 'isActive') return s.active[resolve(e.target, args, s)] === bagId(s, e.store, args);
     if (e.kind === 'metric') return metric(s, e.store, e.metric, args);
     if (e.kind === 'qty') return bag(s, e.store, args)[resolve(e.id, args, s)] || 0;
 
@@ -601,37 +613,32 @@ function rules(P, random = Math.random) {
         }
     }
   }
-  function turn(prev, calls, to, score = null, resume = false, sourceWindow = '', fields = []) {
-    const s = JSON.parse(JSON.stringify(prev));
-    s.log = [];
-    applyFields(s, fields);
-    if (score) {
-      if (params.get(score.id)?.type !== 'number') fail(tr('Нужен числовой параметр'));
-      s.p[score.id] = finite(score.value);
-      clamp(s);
-    }
-    const run = (call) => execute(call, s);
-    bounded(() => {
-      calls.forEach((c) => run(c));
-      if (to) {
-        s.previousSubscene = sourceWindow;
-        if (subscene) s.p[subscene.id] = sourceWindow ? scenes.get(sourceWindow).name : '';
-        if (s.scene) {
-          const old = scenes.get(s.scene);
-          s.previous = s.scene;
-          if (previous) s.p[previous.id] = old.name;
-          (old.exit || []).forEach((c) => run(c));
-        }
-        s.scene = to;
-        if (current) s.p[current.id] = scenes.get(to).name;
-        if (!resume) scenes.get(to).enter.forEach((c) => run(c));
-      }
-      if (to && !resume) roll(scenes.get(to), s);
-      if (fields.length) clamp(s);
-    });
-    return s;
+  const triggers = P.actions
+    .filter((a) => a.trigger)
+    .sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  function discard(s, store, id, amount) {
+    const item = items.get(id),
+      stock = bag(s, store);
+    if (!item || item.discardable === false) fail(tr('Операция запрещена'));
+    if (!validInt(amount, 1) || amount > (stock[id] || 0)) fail(tr('Проверьте количество'));
+    stock[id] -= amount;
+    clamp(s);
   }
-  function initial() {
+  function turn(prev, calls, to = '', score = null, resume = false, sourceWindow = '', fields = []) {
+    return route(
+      prev,
+      [],
+      calls,
+      to,
+      resume ? 'resume' : 'story',
+      score,
+      fields,
+      null,
+      null,
+      sourceWindow,
+    ).next;
+  }
+  function startGame() {
     let s = {
       p: Object.fromEntries(P.params.map((p) => [p.id, p.initial])),
       i: { ...stores.get(P.main).stock },
@@ -639,6 +646,7 @@ function rules(P, random = Math.random) {
         P.stores.filter((b) => b.id !== P.main).map((b) => [b.id, { ...b.stock }]),
       ),
       active: Object.fromEntries(P.characters.map((c) => [c.id, c.active || P.main])),
+      portraits: {},
       fields: {},
       rolls: {},
       log: [],
@@ -646,49 +654,129 @@ function rules(P, random = Math.random) {
     syncTime(s, 0);
     clamp(s);
     validateBags(s, stores.keys());
-    return turn(s, [], P.start);
+    return route(s, [], [], P.start);
   }
-  // Compose the complete transition before committing anything to SugarCube.
-  // The window stack belongs to the view. Only game data enters the timeline.
-  function route(prev, windows, calls, to = '', mode = 'story', score = null, fields = []) {
-    const top = windows.at(-1),
-      ids = windows.slice(),
-      actions = [...calls];
-    const pop = () => {
+  function initial() {
+    return startGame().next;
+  }
+  // One player gesture, including widget changes, hooks and triggers, commits as a unit.
+  // Modal windows are view state. Replaying a SugarCube moment never dispatches triggers.
+  function route(
+    prev,
+    windows,
+    calls,
+    to = '',
+    mode = 'story',
+    score = null,
+    fields = [],
+    update = null,
+    trade = null,
+    sourceWindow = '',
+  ) {
+    const next = JSON.parse(JSON.stringify(prev)),
+      ids = windows.slice();
+    let moved = false,
+      local = false,
+      retained = ids.length,
+      hops = 0;
+    next.log = [];
+    const run = (list) => list.forEach((c) => execute(c, next));
+    function pop() {
       const id = ids.pop();
-      if (id !== '@inventory') actions.push(...scenes.get(id).exit);
-    };
-    let target = '';
-    if (mode === 'inventory') ids.push('@inventory');
-    else if (mode === 'modal') {
-      if (!scenes.has(to)) fail(tr('Не найдена подсцена'));
-      ids.push(to);
-      actions.push(...scenes.get(to).enter);
-    } else if (mode === 'close') {
-      if (top) pop();
-    } else if (mode === 'closeAll') {
-      while (ids.length) pop();
-    } else if (to) {
-      while (ids.length) pop();
-      target = to;
+      retained = Math.min(retained, ids.length);
+      if (id === '@trade') run(trade?.exit || []);
+      else if (id && id !== '@inventory') run(scenes.get(id).exit);
     }
-    const next = turn(
-      prev,
-      actions,
-      target,
-      score,
-      false,
-      target && top && top !== '@inventory' ? top : '',
-      fields,
-    );
-    if (mode === 'modal') roll(scenes.get(to), next);
-    if (target) {
-      if (mode === 'page') next.origin = prev.origin || prev.scene;
+    function transition(target, kind, automatic) {
+      if (++hops > 64) fail(tr('Слишком много переходов за ход'));
+      if (kind === 'inventory' || kind === 'trade') {
+        ids.push('@' + kind);
+        return;
+      }
+      if (kind === 'close') return pop();
+      if (kind === 'closeAll') {
+        while (ids.length) pop();
+        return;
+      }
+      if (!target) return;
+      const dest = scenes.get(target);
+      if (!dest) fail(tr('Нет сцены'));
+      if (automatic && (next.scene === target || ids.includes(target))) return;
+      if (kind === 'modal') {
+        ids.push(target);
+        run(dest.enter);
+        roll(dest, next);
+        return;
+      }
+      const top = ids.at(-1) || sourceWindow;
+      while (ids.length) pop();
+      next.previousSubscene = scenes.has(top) ? top : '';
+      if (subscene) next.p[subscene.id] = scenes.get(next.previousSubscene)?.name || '';
+      if (next.scene) {
+        const old = scenes.get(next.scene);
+        next.previous = next.scene;
+        if (previous) next.p[previous.id] = old.name;
+        run(old.exit || []);
+      }
+      if (kind === 'page') next.origin = next.origin || next.scene;
       else delete next.origin;
+      moved = true;
+      next.scene = target;
+      if (current) next.p[current.id] = dest.name;
+      if (kind !== 'resume') {
+        run(dest.enter);
+        roll(dest, next);
+      }
     }
-    return { next, ids, local: !target && !!(windows.length || ids.length) };
+    // The first requested destination wins over a button's fallback. Hooks can redirect.
+    function dispatch(target, kind, automatic = false) {
+      do {
+        if (frame.destination) ({ to: target, mode: kind } = frame.destination);
+        frame.destination = null;
+        transition(target, kind, automatic);
+      } while (frame.destination);
+    }
+    bounded(() => {
+      applyFields(next, fields);
+      if (score) {
+        if (params.get(score.id)?.type !== 'number') fail(tr('Нужен числовой параметр'));
+        next.p[score.id] = finite(score.value);
+        clamp(next);
+      }
+      update?.(next);
+      run(calls);
+      dispatch(to, mode);
+      if (fields.length) clamp(next);
+      const uiOnly =
+        !moved &&
+        !update &&
+        !calls.length &&
+        !fields.length &&
+        !score &&
+        (['inventory', 'trade'].includes(mode) ||
+          (mode === 'close' && windows.at(-1)?.startsWith('@') && !trade?.exit?.length));
+      // A trigger opening a dialog must not erase the underlying story turn.
+      local = !!(windows.length || ids.length);
+      if (uiOnly) return;
+      // Level-triggered, once per turn in stable priority order. A redirect ends this pass.
+      for (const a of triggers) {
+        execute(a.id, next);
+        if (frame.destination) {
+          const target = frame.destination.to;
+          if (target === next.scene || ids.includes(target)) {
+            frame.destination = null;
+            continue;
+          }
+          dispatch('', 'stay', true);
+          break;
+        }
+      }
+    });
+    return { next, ids, retained, local: !moved && local };
   }
   return {
+    startGame,
+    discard,
     initial,
     turn,
     route,

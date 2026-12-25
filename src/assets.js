@@ -229,6 +229,7 @@ async function addFiles(files, kind, onSelect, replace) {
     if (onSelect) onSelect(picked);
     else {
       selected.assets = picked[0].id;
+      revealFolder(picked[0]);
       query = '';
       assetFilter = '';
     }
@@ -241,6 +242,16 @@ async function addFiles(files, kind, onSelect, replace) {
   if (!onSelect) revealSelection();
   if (added.length < picked.length)
     toast(tr('Повторные файлы найдены в библиотеке и использованы без копирования.'));
+}
+function* portraitImages(ops) {
+  for (const op of ops) {
+    if (op.kind === 'portrait' && op.image) yield op.image;
+    if (op.kind === 'repeat') yield* portraitImages(op.ops);
+    if (op.kind === 'if') {
+      yield* portraitImages(op.yes);
+      yield* portraitImages(op.no);
+    }
+  }
 }
 function usage(id, project = P) {
   const list = [];
@@ -255,6 +266,9 @@ function usage(id, project = P) {
         });
     });
   }
+  for (const o of project.actions)
+    if ([...portraitImages(o.ops)].includes(id))
+      list.push({ area: 'actions', o, kind: 'image', title: o.name });
   for (const o of project.scenes) scan(flatBlocks(o), 'scenes', o);
   scan(project.sidebar, 'settings', { name: tr('Левая панель') });
   scan(project.rightbar, 'settings', { name: tr('Правая панель') });
@@ -276,6 +290,7 @@ function usage(id, project = P) {
 function usedAssets(p) {
   const keys = new Set([...p.items, ...p.characters].map((i) => i.image));
   for (const c of p.characters) for (const v of c.portraits || []) keys.add(v.image);
+  for (const a of p.actions) for (const image of portraitImages(a.ops)) keys.add(image);
   keys.add(p.theme.background);
   for (const s of p.scenes) keys.add(s.background);
   for (const list of [p.sidebar, p.rightbar, ...p.scenes.map(flatBlocks)])
@@ -464,7 +479,7 @@ async function importProject(file) {
   const p = JSON.parse(await manifest.blob.text()),
     cache = new Map();
   if (![3, 4, 5, 6, 7, 8].includes(p.version))
-    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.3'));
+    throw Error(tr('Нужен ZIP проекта «Переплёт» 1.2–2.1.4'));
   upgrade(p);
   check(p);
   for (const a of p.assets) {

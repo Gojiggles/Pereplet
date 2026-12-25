@@ -4,6 +4,7 @@ function check(P) {
     ids = new Set(),
     edges = new Map(),
     links = new Map(),
+    roots = new Set([P.start]),
     uses = new Map();
   const must = (v, m = tr('Повреждена структура проекта')) => {
     if (!v) throw Error(m);
@@ -12,7 +13,7 @@ function check(P) {
   const color = (x) => must(/^#[a-f0-9]{6}$/i.test(x));
   const num = (x) => must(Number.isFinite(x));
   const one = (x, a) => must(a.includes(x));
-  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.3'));
+  must(P.version === 8, tr('Нужен проект «Переплёт» 1.0–2.1.4'));
   one(P.language, ['ru', 'en']);
   str(P.title, P.ifid, P.start);
   must(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(P.ifid));
@@ -154,6 +155,10 @@ function check(P) {
   }
   function invocation(call) {
     const a = find('actions', typeof call === 'string' ? call : call.id);
+    if (a) {
+      if (area === 'scenes' || area === 'actions') links.get(obj.id).push(a.id);
+      else if (area === 'items' || area === 'settings') roots.add(a.id);
+    }
     for (const input of a?.inputs || [])
       if (entities[input.type] && !input.initial && !call.args?.[input.id])
         issue(tr('Выберите объект для аргумента «') + input.name + '»');
@@ -198,6 +203,11 @@ function check(P) {
       case 'stat':
         target('character', e.target);
         actual = checkStat(e);
+        break;
+      case 'isActive':
+        actual = 'boolean';
+        target('character', e.target);
+        target('store', e.store);
         break;
       case 'metric':
         target('store', e.store);
@@ -310,6 +320,15 @@ function check(P) {
           value(o.value, x?.type);
           break;
         }
+        case 'navigate':
+          one(o.mode, ['story', 'modal']);
+          destination(o, 'to', 'mode');
+          break;
+        case 'portrait':
+          target('character', o.target);
+          str(o.image);
+          if (o.image) resource('image', o.image);
+          break;
         case 'active':
           target('character', o.target);
           target('store', o.store);
@@ -458,7 +477,7 @@ function check(P) {
       case 'portrait': {
         const c = find('characters', b.id);
         if (c && !c.image && !c.portraits?.some((v) => v.image))
-          issue(tr('Не выбран портрет') + ' · ' + c.name);
+          issue(tr('Не выбран портрет') + ' · ' + c.name, true);
         one(b.size, ['25', '50', '75', '100', 'auto']);
         one(b.align, ['left', 'center', 'right']);
         break;
@@ -467,6 +486,14 @@ function check(P) {
         find('characters', b.id);
         break;
       case 'trade':
+        if (side) {
+          style(b.style);
+          str(b.name);
+          if (!b.name.trim()) issue(tr('Укажите подпись кнопки на панели'));
+          cond(b.enabled);
+          calls(b.enter);
+          calls(b.exit);
+        }
         target('store', b.player);
         target('store', b.vendor);
         if (b.player === b.vendor) issue(tr('Выберите два разных хранилища'));
@@ -604,6 +631,7 @@ function check(P) {
           }
       } else if (area === 'items') {
         str(obj.cat, obj.image);
+        if (obj.discardable !== undefined) must(typeof obj.discardable === 'boolean');
         if (obj.image) resource('image', obj.image);
         if ([obj.weight, obj.volume].some((v) => !Number.isFinite(v) || v < 0))
           issue(tr('Вес и объём должны быть неотрицательными'));
@@ -628,6 +656,16 @@ function check(P) {
           inputs.add(name);
         }
         edges.set(obj.id, []);
+        links.set(obj.id, []);
+        if (obj.trigger !== undefined) must(typeof obj.trigger === 'boolean');
+        if (obj.trigger) {
+          must(!obj.returns);
+          num(obj.priority ?? 0);
+          roots.add(obj.id);
+          for (const x of obj.inputs)
+            if (entities[x.type] && !x.initial)
+              issue(tr('Выберите объект для аргумента «') + x.name + '»');
+        }
         for (const x of obj.inputs || []) if (entities[x.type] && x.initial) target(x.type, x.initial);
         function returns(list) {
           return list.some(
@@ -684,10 +722,10 @@ function check(P) {
         num(obj.x);
         num(obj.y);
         must(Array.isArray(obj.blocks));
+        links.set(obj.id, []);
         calls(obj.enter);
         calls(obj.exit);
         if (obj.background) resource('image', obj.background);
-        links.set(obj.id, []);
         for (const b of obj.blocks) content(b);
       }
     }
@@ -709,7 +747,7 @@ function check(P) {
   }
   for (let k of edges.keys()) walk(k, edges);
   seen.clear();
-  walk(P.start, links);
+  for (const root of roots) walk(root, links);
   for (const b of [...P.sidebar, ...P.rightbar]) if (b.kind === 'scene') walk(b.id, links);
   area = 'scenes';
   for (obj of P.scenes) if (!seen.has(obj.id)) issue(tr('Нет пути от старта'), true);
